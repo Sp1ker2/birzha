@@ -1,0 +1,92 @@
+import { expect, test, type Page } from '@playwright/test'
+
+const ticket = (page: Page) => page.locator('app-ticket')
+const said = (page: Page) => ticket(page).getByRole('status')
+async function open(page: Page, market = 'MEDV') {
+  await page.goto(`/?market=${market}`)
+  await expect(page.locator('app-book .bids button').first()).toBeVisible()
+  await expect(ticket(page).getByText('1 000 000,00 ₽')).toBeVisible()
+}
+const last = async (page: Page, market: string): Promise<number> => (await (await page.request.get('/api/markets')).json()).quotes.find((q: { symbol: string }) => q.symbol === market).last
+
+test('buy at once, then sell; the money is right and survives a reload', async ({ page }) => {
+  await open(page)
+  await ticket(page).locator('[name=qty]').fill('100')
+  await ticket(page).locator('.send').click()
+  await expect(said(page)).toContainText('Куплено 100 по')
+  const row = page.locator('app-orders section').first().getByRole('row', { name: /Медовик/ })
+  await expect(row).toContainText('100')
+
+  const account = await (await page.request.get('/api/account')).json()
+  const spent = account.fills.reduce((n: number, f: { price: number; qty: number; fee: number }) => n + f.price * f.qty + f.fee, 0)
+  expect(account.cash + account.held).toBe(100_000_000 - spent)
+
+  await page.reload()
+  await expect(row).toContainText('100')
+  await ticket(page).getByRole('button', { name: 'Продать', exact: true }).click()
+  await ticket(page).getByRole('button', { name: '100 %' }).click()
+  await ticket(page).locator('.send').click()
+  await expect(said(page)).toContainText('Продано 100 по')
+  await expect(row).toHaveCount(0)
+})
+
+test('an order waits in the book and is cancelled', async ({ page }) => {
+  await open(page, 'PARS')
+  await page.locator('app-book .bids button').nth(8).click()
+  await ticket(page).locator('[name=qty]').fill('3')
+  await ticket(page).locator('.send').click()
+  await expect(said(page)).toContainText('В стакане ждут 3')
+  await expect(page.getByText('3 из 3')).toBeVisible()
+  await page.getByRole('button', { name: /Отменить заявку/ }).click()
+  await expect(page.getByText('Открытых заявок нет')).toBeVisible()
+  await expect(ticket(page).getByText('1 000 000,00 ₽')).toBeVisible()
+})
+
+test('impossible orders are explained before sending', async ({ page }) => {
+  await open(page)
+  await ticket(page).locator('[name=qty]').fill('9999999')
+  await expect(ticket(page).getByText(/не больше/)).toBeVisible()
+  await expect(ticket(page).locator('.send')).toBeDisabled()
+})
+
+test('bad news push the price down', async ({ page }) => {
+  await open(page, 'RKTA')
+  const before = await last(page, 'RKTA')
+  await page.getByRole('button', { name: /Плохую/ }).click()
+  await expect(page.locator('app-news li').first()).toContainText('▼')
+  await expect.poll(() => last(page, 'RKTA'), { timeout: 40_000 }).toBeLessThan(before * 0.98)
+})
+
+test('a robot is checked on the past and hired', async ({ page }) => {
+  await open(page, 'SMVR')
+  await page.getByRole('button', { name: 'Свой робот' }).click()
+  await page.getByRole('button', { name: 'Проверить на прошлом' }).click()
+  await expect(page.locator('app-lab svg path')).toHaveCount(2)
+  await page.getByRole('button', { name: /Доверить роботу/ }).click()
+  await expect(page.getByText('Робот торгует на вашем счёте')).toBeVisible()
+  await page.getByRole('button', { name: 'Остановить' }).click()
+  await expect(page.getByRole('button', { name: /Доверить роботу/ })).toBeVisible()
+})
+
+test('the exchange proves that nothing was lost', async ({ page }) => {
+  await open(page)
+  await page.getByRole('button', { name: 'Лидеры и сверка' }).click()
+  await expect(page.getByRole('heading', { name: 'Всё сходится' })).toBeVisible()
+  await expect(page.locator('dd.sum')).toHaveText('0,00 ₽')
+})
+
+test('phone: no sideways scroll; the theme is kept', async ({ browser }) => {
+  const page = await (await browser.newContext({ viewport: { width: 360, height: 740 }, colorScheme: 'light' })).newPage()
+  await open(page)
+  for (const tab of ['Свой робот', 'Лидеры и сверка', 'Мой счёт']) {
+    await page.getByRole('button', { name: tab }).click()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
+  }
+  await page.getByRole('button', { name: 'Ночь' }).click()
+  await page.reload()
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+})
+
+test('inner doors are closed', async ({ page }) => {
+  expect((await page.request.post('/internal/accounts', { data: {}, headers: { 'X-Internal-Key': 'x' } })).status()).toBe(404)
+})
