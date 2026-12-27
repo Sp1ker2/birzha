@@ -1,0 +1,38 @@
+name: birzha
+
+services:
+  exchange: # one copy only: the order of commands is the exchange
+    build: exchange
+    image: birzha-exchange
+    environment: { DATA_DIR: /data, INTERNAL_KEY: "${INTERNAL_KEY:?run ./setup.sh first}" }
+    volumes: [journal:/data]
+    healthcheck: { test: wget -qO- http://127.0.0.1:8000/healthz, interval: 2s, retries: 30 }
+    stop_grace_period: 20s
+    restart: unless-stopped
+
+  robots:
+    build: robots
+    image: birzha-robots
+    environment: { EXCHANGE_URL: http://exchange:8000, INTERNAL_KEY: "${INTERNAL_KEY}", DATA_DIR: /data }
+    volumes: [jobs:/data]
+    depends_on: { exchange: { condition: service_healthy } }
+    healthcheck: { test: wget -qO- http://127.0.0.1:8000/healthz, interval: 3s, retries: 30 }
+    restart: unless-stopped
+
+  site:
+    build: { context: ., dockerfile: deploy/site.Dockerfile }
+    image: birzha-site
+    ports: ["${LISTEN:-127.0.0.1:8105}:80"]
+    depends_on: { robots: { condition: service_healthy } }
+    healthcheck: { test: wget -qO- http://127.0.0.1/, interval: 3s, retries: 20 }
+    restart: unless-stopped
+
+  storm: # docker compose run --rm storm
+    image: birzha-exchange
+    profiles: [check]
+    environment: { INTERNAL_KEY: "${INTERNAL_KEY}" }
+    entrypoint: [storm]
+
+volumes:
+  journal:
+  jobs:
