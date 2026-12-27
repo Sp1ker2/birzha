@@ -1,0 +1,54 @@
+@import '@fontsource/prata/cyrillic-400.css';
+@import '@fontsource/prata/latin-400.css';
+@import '@fontsource-variable/commissioner/wght.css';
+
+/* By day the pink paper of a financial newspaper, by night the trading floor. */
+:root {
+  color-scheme: light dark;
+  --paper: light-dark(#fbeee2, #221a26);
+  --sheet: light-dark(#fff8f1, #2b2230);
+  --field: light-dark(#ffffff, #362b3c);
+  --rule: light-dark(#e2cdb9, #45384c);
+  --ink: light-dark(#2a1f2b, #f5e9e0);
+  --soft: light-dark(#6d5a60, #bba9b4);
+  --buy: light-dark(#00866f, #2fb3a8);
+  --sell: light-dark(#d0401c, #f0633f);
+  --buy-text: light-dark(#006b59, #58d0c4);
+  --sell-text: light-dark(#b0320f, #ff8767);
+  --buy-tint: light-dark(#d3ebe0, #234542);
+  --sell-tint: light-dark(#fbd9cd, #56302e);
+  --on: light-dark(#ffffff, #1c1420);
+  --flap: light-dark(#2a1f2b, #4a3a52);
+  --flap-ink: #ffe9cf;
+}
+:root[data-theme='light'] { color-scheme: light; }
+:root[data-theme='dark'] { color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 400 15px/1.45 'Commissioner Variable', system-ui, sans-serif; font-variant-numeric: tabular-nums lining-nums; -webkit-text-size-adjust: 100%; }
+h1, h2, h3, p, ul, ol, dl, dd { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+h1, h2 { font-family: Prata, serif; font-weight: 400; }
+h2 { font-size: 19px; line-height: 1.2; }
+button, input, select { font: inherit; color: inherit; font-variant-numeric: inherit; }
+button { cursor: pointer; border: 0; background: none; padding: 0; }
+button:disabled { opacity: .5; cursor: default; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.soft { color: var(--soft); }
+.up { color: var(--buy-text); }
+.down { color: var(--sell-text); }
+.sheet { background: var(--sheet); border-top: 2px solid var(--ink); min-width: 0; min-height: 0; }
+.main { padding: 11px 18px; border-radius: 4px; background: var(--ink); color: var(--paper); font-weight: 600; }
+.main:hover:not(:disabled) { filter: brightness(1.15); }
+.link { text-decoration: underline; text-underline-offset: 3px; }
+.link:hover { text-decoration-thickness: 2px; }
+.seg { display: flex; border: 1px solid var(--rule); border-radius: 4px; overflow: hidden; }
+.seg button { flex: 1; padding: 7px 10px; white-space: nowrap; }
+.seg button:hover { background: var(--rule); }
+.seg button[aria-pressed='true'] { background: var(--ink); color: var(--paper); font-weight: 600; }
+.field { display: grid; gap: 4px; font-size: 13px; color: var(--soft); }
+.field input, .field select { width: 100%; min-width: 0; padding: 9px 10px; border: 1px solid var(--soft); border-radius: 4px; background: var(--field); color: var(--ink); font-size: 15px; }
+.scroll { overflow: auto; scrollbar-width: thin; scrollbar-color: var(--rule) transparent; }
+table { width: 100%; border-collapse: collapse; }
+th { position: sticky; top: 0; background: var(--sheet); font-weight: 400; color: var(--soft); font-size: 13px; text-align: right; padding: 6px 8px; }
+td { text-align: right; padding: 6px 8px; border-top: 1px solid var(--rule); white-space: nowrap; }
+th:first-child, td:first-child { text-align: left; }

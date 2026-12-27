@@ -1,0 +1,160 @@
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, ElementRef, inject, signal, viewChild } from '@angular/core';
+import { BookView } from './book';
+import { Chart } from './chart';
+import { Exchange } from './exchange';
+import { Flap } from './flap';
+import { percent, price, roubles } from './format';
+import { Lab } from './lab';
+import { Leaders } from './leaders';
+import { NewsList } from './news';
+import { Orders } from './orders';
+import { dark, toggleTheme } from './theme';
+import { Ticket } from './ticket';
+
+@Component({
+  selector: 'app-root',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [BookView, Chart, Flap, Lab, Leaders, NewsList, Orders, Ticket],
+  template: `
+    <header>
+      <h1>Биржа</h1>
+      <nav aria-label="Компании">
+        @for (m of markets(); track m.symbol) {
+          <button type="button" [attr.aria-pressed]="m.symbol === x.market()" (click)="x.watch(m.symbol)">
+            <span>{{ m.name }}</span><span>{{ price(m.last) }}</span><span [class]="m.day >= 0 ? 'up' : 'down'">{{ percent(m.day) }}</span>
+          </button>
+        }
+      </nav>
+      <div class="me">
+        <p><strong>{{ roubles(x.equity()) }}</strong> <span [class]="profit() >= 0 ? 'up' : 'down'">{{ percent(profit()) }}</span></p>
+        <button type="button" class="link" (click)="ask()">{{ x.account()?.name ?? '…' }}</button>
+        <button type="button" class="link" (click)="toggleTheme()">{{ dark() ? 'День' : 'Ночь' }}</button>
+      </div>
+    </header>
+    @if (x.failed()) { <p class="alarm" role="alert">Биржа не отвечает. Пробуем ещё раз…</p> }
+    <main>
+      <section class="sheet price">
+        <div class="now">
+          <div><h2>{{ x.listing()?.name }}</h2><p class="soft">{{ x.listing()?.about }}</p></div>
+          <app-flap [value]="x.quote()?.last ?? 0" />
+          @if (halted()) { <p class="halt" role="status">Торги приостановлены: цена изменилась больше чем на 10 % за минуту. Осталось {{ halted() }} с</p> }
+          @else if (!x.online()) { <p class="soft" role="status">Соединяемся…</p> }
+        </div>
+        <app-chart />
+      </section>
+      <app-book class="sheet" />
+      <aside>
+        <app-ticket class="sheet" />
+        <app-news class="sheet" />
+      </aside>
+      <section class="sheet more">
+        <div class="seg" role="group" aria-label="Раздел">
+          <button type="button" [attr.aria-pressed]="tab() === 'orders'" (click)="tab.set('orders')">Мой счёт</button>
+          <button type="button" [attr.aria-pressed]="tab() === 'lab'" (click)="tab.set('lab')">Свой робот</button>
+          <button type="button" [attr.aria-pressed]="tab() === 'leaders'" (click)="tab.set('leaders')">Лидеры и сверка</button>
+        </div>
+        @switch (tab()) {
+          @case ('orders') { <app-orders /> }
+          @case ('lab') { <app-lab /> }
+          @case ('leaders') { <app-leaders /> }
+        }
+      </section>
+    </main>
+    <footer class="soft">Компании, деньги и люди в новостях придуманы. Сделки, очереди и роботы настоящие. <a href="https://github.com/Sp1ker2/birzha">Как это сделано</a></footer>
+    <dialog #dialog (click)="$event.target === dialog && dialog.close()">
+      <form (submit)="$event.preventDefault(); rename(n.value)">
+        <label class="field">Как вас называть в списке лидеров <input #n maxlength="24" [value]="x.account()?.name" /></label>
+        @if (nameError()) { <p class="down" role="alert">Нужно от 2 до 24 букв.</p> }
+        <button type="submit" class="main">Сохранить</button>
+      </form>
+    </dialog>
+  `,
+  styles: `
+    :host { display: block; max-width: 1760px; margin: 0 auto; padding: 0 16px 20px; }
+    header { display: flex; align-items: center; gap: 26px; padding: 10px 0; }
+    h1 { font-size: 34px; line-height: 1; }
+    nav { flex: 1; display: flex; gap: 4px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+    nav button { display: grid; grid-template-columns: auto auto; gap: 0 12px; padding: 5px 14px 6px; border-bottom: 3px solid transparent; text-align: left; white-space: nowrap; }
+    nav button span:first-child { grid-column: 1 / -1; font-weight: 600; }
+    nav button span:not(:first-child) { font-size: 13px; }
+    nav button:hover { background: var(--sheet); }
+    nav button[aria-pressed='true'] { background: var(--sheet); border-color: var(--ink); }
+    .me { display: grid; grid-template-columns: auto auto; justify-content: end; gap: 0 14px; text-align: right; font-size: 14px; white-space: nowrap; }
+    .me p { grid-column: 1 / -1; }
+    .me strong { font-size: 18px; margin-right: 6px; }
+    main { display: grid; grid-template-columns: minmax(0, 1fr) 260px 300px; grid-template-rows: minmax(560px, calc(100dvh - 150px)) auto; gap: 12px; }
+    .price { display: flex; flex-direction: column; }
+    .now { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 22px; padding: 12px 14px 4px; }
+    .now p { font-size: 14px; }
+    app-flap { font-size: 30px; }
+    .halt { background: var(--sell-tint); padding: 6px 12px; border-radius: 4px; }
+    app-chart { flex: 1; min-height: 0; }
+    aside { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 12px; min-height: 0; }
+    app-ticket { display: block; }
+    .more { grid-column: 1 / -1; }
+    .more > .seg { width: fit-content; max-width: calc(100% - 28px); margin: 12px 14px 0; }
+    .alarm { padding: 8px 14px; background: var(--sell-tint); }
+    footer { padding: 14px 0 0; font-size: 14px; }
+    footer a { color: inherit; }
+    dialog { border: 0; border-top: 2px solid var(--ink); background: var(--sheet); color: var(--ink); padding: 24px; width: min(380px, calc(100vw - 32px)); }
+    dialog::backdrop { background: #0007; }
+    dialog form { display: grid; gap: 14px; }
+    @media (max-width: 1150px) {
+      main { grid-template-columns: minmax(0, 1fr) 280px; grid-template-rows: 480px auto auto; }
+      .price { grid-column: 1 / -1; }
+      app-book { height: 640px; }
+      aside { grid-column: 2; }
+      app-book { grid-column: 1; }
+      header { flex-wrap: wrap; gap: 8px 20px; }
+      nav { order: 3; flex-basis: 100%; }
+      .me { margin-left: auto; }
+    }
+    @media (max-width: 760px) {
+      :host { padding: 0 10px 16px; }
+      h1 { font-size: 26px; }
+      main { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
+      main > * { grid-column: 1; }
+      .price { height: 460px; }
+      app-book { height: 470px; order: 1; }
+      .more { order: 2; }
+      app-flap { font-size: 24px; }
+      app-news { max-height: 340px; }
+      .more > .seg button { padding: 7px 8px; font-size: 14px; }
+    }
+  `,
+})
+export class App {
+  protected x = inject(Exchange);
+  protected dark = dark;
+  protected toggleTheme = toggleTheme;
+  protected price = price;
+  protected percent = percent;
+  protected roubles = roubles;
+  protected tab = signal<'orders' | 'lab' | 'leaders'>('orders');
+  protected nameError = signal(false);
+  private dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
+  private now = signal(Date.now());
+
+  protected markets = computed(() => this.x.listings().map((l) => {
+    const q = this.x.quotes()[l.symbol];
+    return { ...l, last: q?.last ?? l.start, day: q ? (q.last / q.day - 1) * 100 : 0 };
+  }));
+  protected profit = computed(() => {
+    const a = this.x.account();
+    return a ? (this.x.equity() / a.worth - 1) * 100 : 0;
+  });
+  protected halted = computed(() => Math.max(0, Math.ceil(((this.x.quote()?.halt ?? 0) - this.now()) / 1000)));
+
+  constructor() {
+    this.x.start();
+    const timer = setInterval(() => this.now.set(Date.now()), 1000);
+    inject(DestroyRef).onDestroy(() => clearInterval(timer));
+  }
+  protected ask() {
+    this.nameError.set(false);
+    this.dialog().nativeElement.showModal();
+  }
+  protected rename(name: string) {
+    this.x.rename(name).then(() => this.dialog().nativeElement.close(), () => this.nameError.set(true));
+  }
+}
