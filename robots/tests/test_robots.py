@@ -62,7 +62,7 @@ def test_bad_parameters(params):
 
 
 def test_history_is_consistent():
-    made = history(18420, 5, 1_800_000_000_000, 6, seed=1)
+    made = history(18420, 5, 1_800_000_000_000, 6, seed=1, usual=50)
     assert len(made[60]) == 3000 and len(made[3600]) == 144
     for step, rows in made.items():
         assert all(b["t"] - a["t"] == step * 1000 for a, b in zip(rows, rows[1:], strict=False))

@@ -64,18 +64,23 @@ class World:
         return item
 
 
-def history(start: int, tick: int, now_ms: int, days: float, seed: int) -> dict[int, list[dict]]:
-    """Candles of the days before the opening, made by the same rules."""
+def history(
+    start: int, tick: int, now_ms: int, days: float, seed: int, usual: float
+) -> dict[int, list[dict]]:
+    """Candles of the days before the opening, made by the same rules.
+
+    `usual` is how many shares change hands in 10 seconds."""
     rng = np.random.default_rng(seed)
     n = int(days * 8640)  # steps of 10 seconds, each of 5 trades
     moves = rng.normal(0, SIGMA * 2**0.5, (n, 5))
     jumps = (rng.random(n) < 1 / 600) * rng.normal(0, 0.012, n)
-    moves[:, 0] += jumps
+    fade = np.exp(-np.arange(12) / 1.5)  # news come into the price in about half a minute
+    moves += np.convolve(jumps, fade / fade.sum())[:n, None] / 5
     path = np.cumsum(moves.ravel())
     path -= np.linspace(0, path[-1], path.size)  # ends at the opening price
     prices = (np.round(start * np.exp(path) / tick) * tick).astype(np.int64).reshape(n, 5)
-    volume = (rng.lognormal(4, 0.7, n) * (1 + 400 * np.abs(moves.sum(axis=1)))).astype(np.int64) + 1
-    end = now_ms // 3_600_000 * 3_600_000
+    volume = (usual * rng.lognormal(0, 0.7, n) * (1 + 400 * np.abs(moves.sum(axis=1)))).astype(np.int64) + 1
+    end = now_ms // 10_000 * 10_000
     times = end - (np.arange(n, 0, -1) * 10_000)
     result = {}
     for step in STEPS:

@@ -17,7 +17,7 @@ from pydantic import BaseModel, Field
 from .exchange import Listing, Quotes, Refused, Trader
 from .hired import Agency, Job
 from .lab import BadParameters, backtest, target
-from .traders import Maker, Robot, Seen, team
+from .traders import Maker, Robot, Seen, team, unit
 from .world import Company, World, history
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
@@ -61,7 +61,9 @@ class Floor:
         last = {q["symbol"]: q["last"] for q in data["quotes"]}
         for i, (symbol, listing) in enumerate(self.listings.items()):
             self.world.companies[symbol] = Company(symbol, listing.start, last[symbol])
-            candles = history(listing.start, listing.tick, int(time.time() * 1000), 6, seed=i + 1)
+            candles = history(
+                listing.start, listing.tick, int(time.time() * 1000), 6, seed=i + 1, usual=unit(listing) * 12
+            )
             await self.inside(
                 "/internal/history", {"market": symbol, "candles": candles}
             )  # refused if traded

@@ -116,15 +116,19 @@ class Informed:
 Robot = Maker | Crowd | Follower | Informed
 
 
+def unit(listing: Listing) -> int:
+    """Sizes are in shares, so cheap shares need more of them."""
+    return max(1, round(2_000_00 / listing.start * 10))
+
+
 def team(listing: Listing) -> dict[str, Robot]:
-    """Robots of one market. Sizes are in shares, so cheap shares need more."""
-    unit = max(1, round(2_000_00 / listing.start * 10))
-    m, n = listing.symbol, listing.name
+    """Robots of one market."""
+    size, m, n = unit(listing), listing.symbol, listing.name
     return {
-        f"Маклер {n}": Maker(m, home=unit * 1000, size=unit * 4),
-        f"Меняла {n}": Maker(m, home=unit * 1000, size=unit * 7, width=0.0011, pause=1.3),
-        f"Толпа {n}": Crowd(m, unit),
-        f"Базар {n}": Crowd(m, unit * 2, pause=2.1),
-        f"Догоняла {n}": Follower(m, unit),
-        f"Знайка {n}": Informed(m, unit * 3),
+        f"Маклер {n}": Maker(m, home=size * 1000, size=size * 4),
+        f"Меняла {n}": Maker(m, home=size * 1000, size=size * 7, width=0.0011, pause=1.3),
+        f"Толпа {n}": Crowd(m, size),
+        f"Базар {n}": Crowd(m, size * 2, pause=2.1),
+        f"Догоняла {n}": Follower(m, size),
+        f"Знайка {n}": Informed(m, size * 3),
     }
