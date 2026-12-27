@@ -26,7 +26,7 @@ const H = 220;
       </label>
       <p class="soft">{{ strategy().idea }}</p>
       @for (p of strategy().params; track p.id) {
-        <label class="range"><span>{{ p.name }}</span><output>{{ values()[p.id] }}</output>
+        <label class="range"><span>{{ p.name }}</span><b>{{ values()[p.id] }}</b>
           <input #r type="range" [min]="p.min" [max]="p.max" [step]="p.step" [value]="values()[p.id]" (input)="set(p.id, +r.value)" (change)="test()" />
         </label>
       }
