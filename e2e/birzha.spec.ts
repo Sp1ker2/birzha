@@ -42,6 +42,24 @@ test('an order waits in the book and is cancelled', async ({ page }) => {
   await expect(ticket(page).getByText('1 000 000,00 ₽')).toBeVisible()
 })
 
+test('a lost answer: the order is sent again and is not done twice', async ({ page }) => {
+  await open(page)
+  let asked = 0
+  await page.route('**/api/orders', async (route) => {
+    asked++
+    if (asked > 2) return route.continue()
+    await route.fetch() // the exchange has done it, but the browser does not know
+    await route.abort()
+  })
+  await ticket(page).locator('[name=qty]').fill('40')
+  await ticket(page).locator('.send').click()
+  await expect(said(page)).toContainText('дважды она не исполнится')
+  await expect(said(page)).toContainText('Куплено 40 по', { timeout: 15_000 })
+  expect(asked).toBe(3)
+  const account = await (await page.request.get('/api/account')).json()
+  expect(account.shares.MEDV.free).toBe(40)
+})
+
 test('impossible orders are explained before sending', async ({ page }) => {
   await open(page)
   await ticket(page).locator('[name=qty]').fill('9999999')

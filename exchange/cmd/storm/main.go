@@ -25,10 +25,10 @@ type trader struct {
 	url, token string
 	open       []int64 // confirmed and far from the market, so nobody trades with them
 	closed     []int64
-	unsure     map[int64]bool // a cancellation without an answer
+	known      map[int64]bool // all that the exchange has told about
 	delays     []time.Duration
 	commands   int
-	lost       int // requests without an answer
+	lost       int // requests that had to be repeated
 	filled     int64
 }
 
@@ -58,9 +58,9 @@ func (t *trader) trade(until time.Time, start int64) {
 		type order map[string]any
 		side := []string{"buy", "sell"}[mathrand.IntN(2)]
 		place := []order{
-			{"market": symbol, "side": "buy", "kind": "limit", "price": start * 6 / 10 / 5 * 5, "qty": 1},
-			{"market": symbol, "side": side, "kind": "ioc", "price": start/5*5 + int64(mathrand.IntN(41)-20)*5, "qty": 1 + mathrand.IntN(20)},
-			{"market": symbol, "side": side, "kind": "limit", "price": start/5*5 + int64(mathrand.IntN(41)-20)*5, "qty": 1 + mathrand.IntN(20)},
+			{"ref": rand.Text(), "market": symbol, "side": "buy", "kind": "limit", "price": start * 6 / 10 / 5 * 5, "qty": 1},
+			{"ref": rand.Text(), "market": symbol, "side": side, "kind": "ioc", "price": start/5*5 + int64(mathrand.IntN(41)-20)*5, "qty": 1 + mathrand.IntN(20)},
+			{"ref": rand.Text(), "market": symbol, "side": side, "kind": "limit", "price": start/5*5 + int64(mathrand.IntN(41)-20)*5, "qty": 1 + mathrand.IntN(20)},
 		}
 		var cancel []int64
 		if len(t.open) > 60 {
@@ -69,21 +69,28 @@ func (t *trader) trade(until time.Time, start int64) {
 		}
 		var res struct{ Placed, Cancelled []market.Result }
 		began := time.Now()
-		if err := t.call("POST", "/api/orders", map[string]any{"cancel": cancel, "place": place}, &res); err != nil {
-			t.lost++
-			for _, id := range cancel {
-				t.unsure[id] = true
-			}
-			time.Sleep(200 * time.Millisecond)
-			continue
+		body := map[string]any{"cancel": cancel, "place": place}
+		err := t.call("POST", "/api/orders", body, &res)
+		if err == nil {
+			t.delays = append(t.delays, time.Since(began))
 		}
-		t.delays = append(t.delays, time.Since(began))
+		// Nobody knows if a request without an answer was done. The same one is
+		// sent until there is an answer, and it must not be done twice.
+		for try := 0; err != nil; try++ {
+			if try > 150 {
+				log.Fatal("no answer for too long: ", err)
+			}
+			t.lost++
+			time.Sleep(200 * time.Millisecond)
+			err = t.call("POST", "/api/orders", body, &res)
+		}
 		t.commands += len(place) + len(cancel)
 		t.closed = append(t.closed, cancel...)
 		if r := res.Placed[0]; r.Resting > 0 {
 			t.open = append(t.open, r.ID)
 		}
 		for _, r := range res.Placed {
+			t.known[r.ID] = true
 			t.filled += r.Filled
 		}
 	}
@@ -98,7 +105,7 @@ func main() {
 
 	traders := make([]*trader, *n)
 	for i := range traders {
-		t := &trader{url: *url, token: rand.Text(), unsure: map[int64]bool{}}
+		t := &trader{url: *url, token: rand.Text(), known: map[int64]bool{}}
 		traders[i] = t
 		var res market.Result
 		if err := t.call("POST", "/internal/accounts", map[string]any{"token": t.token, "name": fmt.Sprint("Шторм ", i+1), "cash": int64(1e10), "shares": map[string]int64{"SMVR": 1e6}}, &res); err != nil {
@@ -117,7 +124,7 @@ func main() {
 	all.Wait()
 
 	var delays []time.Duration
-	commands, lost, confirmed, forgotten, risen := 0, 0, 0, 0, 0
+	commands, lost, confirmed, forgotten, risen, doubled := 0, 0, 0, 0, 0, 0
 	var filled int64
 	for _, t := range traders {
 		var a struct{ Orders []struct{ ID int64 } }
@@ -134,6 +141,9 @@ func main() {
 		now := map[int64]bool{}
 		for _, o := range a.Orders {
 			now[o.ID] = true
+			if !t.known[o.ID] {
+				doubled++
+			}
 		}
 		for _, id := range t.open {
 			if !now[id] {
@@ -161,10 +171,10 @@ func main() {
 		return delays[int(q*float64(len(delays)-1))].Round(100 * time.Microsecond)
 	}
 	fmt.Printf("traders %d, commands %d (%d/s), shares traded %d\n", *n, commands, commands / *seconds, filled)
-	fmt.Printf("answer after writing to the disk: p50 %v, p95 %v, p99 %v; requests without an answer: %d\n", at(.5), at(.95), at(.99), lost)
-	fmt.Printf("orders checked one by one: %d, forgotten %d, cancelled but alive %d\n", confirmed, forgotten, risen)
+	fmt.Printf("answer after writing to the disk: p50 %v, p95 %v, p99 %v; requests repeated: %d\n", at(.5), at(.95), at(.99), lost)
+	fmt.Printf("orders checked one by one: %d, forgotten %d, cancelled but alive %d, done twice %d\n", confirmed, forgotten, risen, doubled)
 	fmt.Printf("money given %d = on accounts %d + fees %d; shares equal: %v\n", proof.Granted, proof.Cash, proof.Fees, proof.OK)
-	if forgotten+risen > 0 || !proof.OK || filled == 0 {
+	if forgotten+risen+doubled > 0 || !proof.OK || filled == 0 {
 		fmt.Println("CHECK FAILED")
 		os.Exit(1)
 	}

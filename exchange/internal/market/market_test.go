@@ -2,6 +2,7 @@ package market
 
 import (
 	"bytes"
+	"fmt"
 	"math/rand/v2"
 	"testing"
 )
@@ -41,6 +42,62 @@ func (d *desk) want(r Result, refusal Refusal, filled, resting int64) {
 	d.t.Helper()
 	if r.Refusal != refusal || r.Filled != filled || r.Resting != resting {
 		d.t.Fatalf("got %+v, want refusal %q, filled %d, resting %d", r, refusal, filled, resting)
+	}
+}
+
+func TestTheSameOrderTwiceIsOneOrder(t *testing.T) {
+	d := newDesk(t)
+	maker, buyer, busy := d.open(0, 100), d.open(1_000_000, 0), d.open(0, 100)
+	d.order(maker, Sell, Limit, 18500, 100)
+	place := func(ref string, qty int64) Result {
+		r := d.Apply(Command{Time: d.Time, Place: &Place{Account: buyer, Market: "SMVR", Side: Buy, Kind: Limit, Price: 18500, Qty: qty, Ref: ref}})
+		if err := d.Audit(); err != nil {
+			t.Fatal(err)
+		}
+		return r
+	}
+	shares := func() int64 { return d.Account(buyer).Shares["SMVR"].Free }
+
+	first := place("one", 10)
+	d.want(first, "", 10, 0)
+	if again := place("one", 10); again != first || shares() != 10 {
+		t.Fatal("bought twice", again, shares())
+	}
+	d.want(place("one", 11), RefTaken, 0, 0)
+	d.want(place("two", 5), "", 5, 0)
+	d.want(place("", 1), "", 1, 0)
+	d.want(place("", 1), "", 1, 0) // without a name every order is a new one
+	d.want(place(string(make([]byte, 41)), 1), BadOrder, 0, 0)
+
+	// A refusal has changed nothing, so the same order may succeed later.
+	d.want(place("big", 900), NoMoney, 0, 0)
+
+	// It is remembered after a restart too.
+	data, err := d.Save()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if d.State, err = Load(data); err != nil {
+		t.Fatal(err)
+	}
+	if again := place("one", 10); again != first || shares() != 17 {
+		t.Fatal("forgotten after a restart", again, shares())
+	}
+	for i := range maxAnswers + 50 {
+		place(fmt.Sprint("n", i), 0) // refused
+		d.Apply(Command{Time: d.Time, Place: &Place{Account: busy, Market: "SMVR", Side: Sell, Kind: IOC, Price: 27000, Qty: 1, Ref: fmt.Sprint("n", i)}})
+	}
+	if a := d.Account(busy); len(a.Answers) != maxAnswers || len(a.names) != maxAnswers {
+		t.Fatal("the memory must have an end", len(a.Answers), len(a.names))
+	}
+	if _, ok := d.Account(busy).names["n49"]; ok {
+		t.Fatal("the oldest must be forgotten first")
+	}
+	if _, ok := d.Account(busy).names["n50"]; !ok {
+		t.Fatal("the last ones must be remembered")
+	}
+	if n := len(d.Account(buyer).Answers); n != 2 {
+		t.Fatal("refusals are remembered", n)
 	}
 }
 

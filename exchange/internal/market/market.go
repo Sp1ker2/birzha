@@ -23,9 +23,12 @@ type Account struct {
 	Fees    int64               `json:"fees"`
 	Traded  int64               `json:"traded"` // money turned over
 	Fills   []Fill              `json:"fills"`
-	Changed bool                `json:"-"` // since the server looked last time
+	Answers []Answered          `json:"answers,omitempty"` // a ring
+	Oldest  int                 `json:"oldest,omitempty"`  // in the ring
+	Changed bool                `json:"-"`                 // since the server looked last time
 
 	orders map[int64]*Order
+	names  map[string]int // of the orders in Answers
 }
 
 func (a *Account) holding(symbol string) *Holding {
@@ -175,7 +178,45 @@ func need(price, qty int64) int64 {
 	return sum + sum*takerFee/feeBase
 }
 
+// place does an order once, however many times it comes with the same Ref.
+// Refusals are not remembered: they change nothing, so they may be tried again.
 func (s *State) place(c *Place) Result {
+	a := s.accounts[c.Account]
+	if a == nil || c.Ref == "" {
+		return s.enter(c)
+	}
+	if len(c.Ref) > maxRef {
+		return Result{Refusal: BadOrder}
+	}
+	if i, ok := a.names[c.Ref]; ok {
+		if old := &a.Answers[i]; old.Place == *c {
+			return old.Result
+		}
+		return Result{Refusal: RefTaken}
+	}
+	r := s.enter(c)
+	if r.Refusal == "" {
+		a.remember(Answered{*c, r})
+	}
+	return r
+}
+
+func (a *Account) remember(new Answered) {
+	i := len(a.Answers)
+	if i < maxAnswers {
+		a.Answers = append(a.Answers, new)
+	} else {
+		i = a.Oldest
+		delete(a.names, a.Answers[i].Place.Ref)
+		a.Answers[i], a.Oldest = new, (i+1)%maxAnswers
+	}
+	if a.names == nil {
+		a.names = map[string]int{}
+	}
+	a.names[new.Place.Ref] = i
+}
+
+func (s *State) enter(c *Place) Result {
 	a, b := s.accounts[c.Account], s.Board(c.Market)
 	switch {
 	case a == nil:

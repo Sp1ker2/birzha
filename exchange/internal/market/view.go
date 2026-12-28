@@ -211,7 +211,10 @@ func Load(data []byte) (*State, error) {
 	s.Seq, s.Time, s.nextID, s.nextTrade, s.fees, s.granted = in.Seq, in.Time, in.NextID, in.NextTrade, in.Fees, in.Granted
 	maps.Copy(s.issued, in.Issued)
 	for _, a := range in.Accounts {
-		a.orders = map[int64]*Order{}
+		a.orders, a.names = map[int64]*Order{}, map[string]int{}
+		for i, old := range a.Answers {
+			a.names[old.Place.Ref] = i
+		}
 		s.accounts[a.ID], s.tokens[a.Token] = a, a.ID
 		if a.Key != "" {
 			s.tokens[a.Key] = a.ID

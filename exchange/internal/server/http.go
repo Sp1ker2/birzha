@@ -162,6 +162,7 @@ type orderInput struct {
 	Price   int64       `json:"price"`
 	Trigger int64       `json:"trigger"`
 	Qty     int64       `json:"qty"`
+	Ref     string      `json:"ref"`
 }
 
 // orders cancels and then places, in one go: a robot replaces its quotes
@@ -197,7 +198,7 @@ func (a *api) orders(r *http.Request) (int, any, error) {
 	}
 	first := len(commands)
 	for _, o := range in.Place {
-		commands = append(commands, market.Command{Place: &market.Place{Account: id, Market: o.Market, Side: o.Side, Kind: o.Kind, Price: o.Price, Trigger: o.Trigger, Qty: o.Qty}})
+		commands = append(commands, market.Command{Place: &market.Place{Account: id, Market: o.Market, Side: o.Side, Kind: o.Kind, Price: o.Price, Trigger: o.Trigger, Qty: o.Qty, Ref: o.Ref}})
 	}
 	res, err := a.desk.Do(r.Context(), commands...)
 	if err != nil {

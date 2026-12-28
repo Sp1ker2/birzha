@@ -63,6 +63,15 @@ type Place struct {
 	Price   int64  `json:"price,omitempty"`
 	Trigger int64  `json:"trigger,omitempty"`
 	Qty     int64  `json:"qty"`
+	// Ref is a name that the client gives to the order. When the answer is lost,
+	// the client sends the same again and gets the first answer, not a second order.
+	Ref string `json:"ref,omitempty"`
+}
+
+// Answered is an accepted order that can be asked about again.
+type Answered struct {
+	Place  Place  `json:"place"`
+	Result Result `json:"result"`
 }
 
 // Cancel removes one order, or with Order == 0 all orders of the account in
@@ -96,6 +105,7 @@ const (
 	TooFar       Refusal = "price_too_far"
 	NameTaken    Refusal = "exists"
 	TooManyUsers Refusal = "too_many_accounts"
+	RefTaken     Refusal = "ref_taken" // the same name, but another order
 )
 
 type Result struct {
@@ -156,6 +166,8 @@ const (
 	maxOrders   = 200 // open orders of one account
 	maxAccounts = 50_000
 	maxFills    = 100 // remembered per account
+	maxAnswers  = 200 // too; twice as many as orders in one request
+	maxRef      = 40
 	maxCandles  = 3_000
 	haltPercent = 10 // a move this big within a minute stops the trading
 	haltFor     = 20_000

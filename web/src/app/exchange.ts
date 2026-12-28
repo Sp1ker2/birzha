@@ -5,6 +5,7 @@ import { Book, type BookMessage } from './book-state';
 import type { Account, Candle, Leader, Listing, NewOrder, News, Plan, Proof, Quote, Report, Result, Trade } from './types';
 
 const ROWS = 14;
+const REPEAT = [500, 1000, 2000, 3000]; // ms between attempts: a restart of the exchange takes about a second
 
 const refusals: Record<string, string> = {
   bad_order: 'Проверьте цену и количество.', no_money: 'Не хватает денег на счёте.', no_shares: 'Столько свободных акций у вас нет.',
@@ -110,7 +111,7 @@ export class Exchange {
   /** Sends an order and says what became of it. */
   async place(order: NewOrder, describe: (r: Result) => string): Promise<boolean> {
     try {
-      const { placed } = await firstValueFrom(this.http.post<{ placed: Result[] }>('/api/orders', { place: [order] }));
+      const { placed } = await this.send({ ...order, ref: randomName() });
       const r = placed[0]!;
       this.notice.set({ text: r.refusal ? (refusals[r.refusal] ?? 'Заявка не принята.') : describe(r), bad: !!r.refusal });
       return !r.refusal;
@@ -118,6 +119,24 @@ export class Exchange {
       this.complain(e);
       return false;
     }
+  }
+
+  /**
+   * Without an answer nobody knows if the order was done. The same one is sent
+   * again: by its name the exchange sees that it is not a new order.
+   */
+  private async send(order: NewOrder) {
+    for (const pause of [...REPEAT, 0]) {
+      try {
+        return await firstValueFrom(this.http.post<{ placed: Result[] }>('/api/orders', { place: [order] }));
+      } catch (e) {
+        const unclear = e instanceof HttpErrorResponse && (e.status === 0 || e.status >= 500);
+        if (!unclear || !pause) throw e;
+        this.notice.set({ text: 'Связь прервалась. Отправляем ту же заявку ещё раз, дважды она не исполнится.', bad: true });
+        await new Promise((go) => setTimeout(go, pause));
+      }
+    }
+    throw new Error('unreachable');
   }
 
   async cancel(ids: number[] | 'all') {
@@ -153,3 +172,6 @@ export class Exchange {
   }
   dismiss = () => firstValueFrom(this.http.delete('/api/key'));
 }
+
+/** crypto.randomUUID works only over https and on localhost. */
+const randomName = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');

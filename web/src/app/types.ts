@@ -12,7 +12,7 @@ export interface Account {
 }
 export interface Candle { t: number; o: number; h: number; l: number; c: number; v: number }
 export interface Result { refusal?: string; id?: number; filled?: number; spent?: number; resting?: number; cancelled?: number }
-export interface NewOrder { market: string; side: Side; kind: Kind; price?: number; trigger?: number; qty: number }
+export interface NewOrder { market: string; side: Side; kind: Kind; price?: number; trigger?: number; qty: number; ref?: string }
 export interface Leader { id: number; name: string; robot: boolean; equity: number; profit: number; traded: number }
 export interface Proof { commands: number; trades: number; accounts: number; granted: number; cash: number; fees: number; ok: boolean }
 export interface News { id: number; time: number; market: string; good: boolean; text: string; visitor: boolean }
