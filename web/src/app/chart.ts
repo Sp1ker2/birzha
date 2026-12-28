@@ -45,6 +45,9 @@ export class Chart {
   private pointer: [number, number] | null = null;
   private dirty = true;
   private loading = 0;
+  private born = 0; // when the candles came: they rise from the floor
+  private struck = 0; // when the last trade was made: it leaves a ring
+  private readonly calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   private colors: Record<string, string> = {};
 
   constructor() {
@@ -65,6 +68,7 @@ export class Chart {
       if (this.loading) return; // will come with the answer
       const n = this.list.length;
       if (n) addTrade(this.list, t, this.step());
+      this.struck = performance.now();
       if (this.back > 0 && this.list.length > n) this.back++; // what one looks at stays in place
       this.dirty = true;
     });
@@ -97,6 +101,7 @@ export class Chart {
     const list = await this.x.candles(step).catch(() => []);
     if (mine !== this.loading || market !== this.x.market()) return;
     this.list = list;
+    this.born = performance.now();
     this.loading = 0;
     this.dirty = true;
   }
@@ -186,6 +191,11 @@ export class Chart {
     } else this.range = [low, high];
     [low, high] = this.range;
     const yOf = (p: number) => floor - ((p - low) / (high - low)) * (floor - top);
+    const now = performance.now();
+    const age = this.calm ? Infinity : now - this.born;
+    if (age < 900) this.dirty = true;
+    /** From 0 to 1, a little later for every next candle. */
+    const grown = (i: number) => 1 - (1 - Math.max(0, Math.min(1, (age - (i / shown.length) * 450) / 400))) ** 3;
 
     g.lineWidth = 1;
     g.strokeStyle = rule;
@@ -193,7 +203,7 @@ export class Chart {
     for (const p of ticks(low, high, Math.max(2, floor / 60))) {
       const y = Math.round(yOf(p)) + 0.5;
       line(g, 0, y, right, y);
-      g.fillText(price(p), right + 8, y);
+      if (Math.abs(y - yOf(this.list.at(-1)!.c)) > 17) g.fillText(price(p), right + 8, y); // the price tag is there
     }
     const step = this.step() * 1000;
     const every = [1, 2, 3, 5, 6, 10, 12, 15, 30, 60, 120, 240].find((n) => n * this.width > 84) ?? 480;
@@ -216,13 +226,17 @@ export class Chart {
     const body = Math.max(1, Math.round(this.width - Math.max(1, this.width * 0.28)));
     shown.forEach((c, i) => {
       const x = Math.round(xOf(first + i));
+      const k = grown(i);
+      if (!k) return;
+      const up = (p: number) => floor - (floor - yOf(p)) * k;
       g.fillStyle = g.strokeStyle = c.c >= c.o ? buy : sell;
       g.globalAlpha = 0.35;
-      g.fillRect(x - body / 2, bottom - (c.v / most) * volume, body, (c.v / most) * volume);
+      const tall = (c.v / most) * volume * k;
+      g.fillRect(x - body / 2, bottom - tall, body, tall);
       g.globalAlpha = 1;
       const mid = Math.round(x - body / 2 + body / 2) + (body % 2 ? 0 : 0.5);
-      line(g, mid, yOf(c.h), mid, yOf(c.l));
-      const [y1, y2] = [yOf(Math.max(c.o, c.c)), yOf(Math.min(c.o, c.c))];
+      line(g, mid, up(c.h), mid, up(c.l));
+      const [y1, y2] = [up(Math.max(c.o, c.c)), up(Math.min(c.o, c.c))];
       const height = Math.max(1, y2 - y1);
       g.fillRect(x - body / 2, y1, body, height);
       if (c.c >= c.o && body >= 5 && height > 3) {
@@ -231,6 +245,18 @@ export class Chart {
         g.fillRect(x - body / 2 + 1.5, y1 + 1.5, body - 3, height - 3);
       }
     });
+    const ring = this.calm ? 1 : (now - this.struck) / 700;
+    if (ring < 1) {
+      const c = this.list.at(-1)!;
+      g.strokeStyle = c.c >= c.o ? buy : sell;
+      g.lineWidth = 2;
+      g.globalAlpha = 1 - ring;
+      g.beginPath();
+      g.arc(xOf(this.list.length - 1), yOf(c.c), 4 + ring * 18, 0, Math.PI * 2);
+      g.stroke();
+      g.globalAlpha = g.lineWidth = 1;
+      this.dirty = true;
+    }
     g.restore();
 
     const mark = (p: number, back: string, front: string, dash: number[]) => {

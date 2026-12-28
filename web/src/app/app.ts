@@ -3,33 +3,33 @@ import { BookView } from './book';
 import { Chart } from './chart';
 import { Exchange } from './exchange';
 import { Flap } from './flap';
+import { FlapSwitch } from './flap-switch';
 import { percent, price, roubles } from './format';
 import { Lab } from './lab';
 import { Leaders } from './leaders';
 import { NewsList } from './news';
 import { Orders } from './orders';
-import { dark, toggleTheme } from './theme';
 import { Ticket } from './ticket';
 
 @Component({
   selector: 'app-root',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [BookView, Chart, Flap, Lab, Leaders, NewsList, Orders, Ticket],
+  imports: [BookView, Chart, Flap, FlapSwitch, Lab, Leaders, NewsList, Orders, Ticket],
   template: `
     <header>
       <h1>Биржа</h1>
       <nav aria-label="Компании">
         @for (m of markets(); track m.symbol) {
           <button type="button" [attr.aria-pressed]="m.symbol === x.market()" (click)="x.watch(m.symbol)">
-            <span>{{ m.name }}</span><span>{{ price(m.last) }}</span><span [class]="m.day >= 0 ? 'up' : 'down'">{{ percent(m.day) }}</span>
+            <span>{{ m.name }}</span>@for (p of [m.last]; track p) { <span class="tick">{{ price(p) }}</span> }<span [class]="m.day >= 0 ? 'up' : 'down'">{{ percent(m.day) }}</span>
           </button>
         }
       </nav>
       <div class="me">
         <p><strong>{{ roubles(x.equity()) }}</strong> <span [class]="profit() >= 0 ? 'up' : 'down'">{{ percent(profit()) }}</span></p>
         <button type="button" class="link" (click)="ask()">{{ x.account()?.name ?? '…' }}</button>
-        <button type="button" class="link" (click)="toggleTheme()">{{ dark() ? 'День' : 'Ночь' }}</button>
       </div>
+      <app-flap-switch />
     </header>
     @if (x.failed()) { <p class="alarm" role="alert">Биржа не отвечает. Пробуем ещё раз…</p> }
     <main>
@@ -79,8 +79,13 @@ import { Ticket } from './ticket';
     nav button span:not(:first-child) { font-size: 13px; }
     nav button:hover { background: var(--sheet); }
     nav button[aria-pressed='true'] { background: var(--sheet); border-color: var(--ink); }
-    .me { display: grid; grid-template-columns: auto auto; justify-content: end; gap: 0 14px; text-align: right; font-size: 14px; white-space: nowrap; }
-    .me p { grid-column: 1 / -1; }
+    .tick { animation: tick .7s ease-out; }
+    @keyframes tick { from { background: var(--ink); color: var(--paper); box-shadow: 0 0 0 3px var(--ink); } }
+    .sheet { animation: rise .6s cubic-bezier(.2, .8, .3, 1) backwards; }
+    app-book.sheet { animation-delay: .08s; } aside .sheet { animation-delay: .16s; } .more { animation-delay: .24s; }
+    @keyframes rise { from { opacity: 0; transform: translateY(26px); } }
+    @media (prefers-reduced-motion: reduce) { .tick, .sheet { animation: none; } }
+    .me { display: grid; justify-items: end; text-align: right; font-size: 14px; white-space: nowrap; }
     .me strong { font-size: 18px; margin-right: 6px; }
     main { display: grid; grid-template-columns: minmax(0, 1fr) 260px 300px; grid-template-rows: minmax(560px, calc(100dvh - 150px)) auto; gap: 12px; }
     .price { display: flex; flex-direction: column; }
@@ -111,6 +116,7 @@ import { Ticket } from './ticket';
     }
     @media (max-width: 760px) {
       :host { padding: 0 10px 16px; }
+      .link { min-height: 32px; }
       h1 { font-size: 26px; }
       main { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
       main > * { grid-column: 1; }
@@ -125,8 +131,6 @@ import { Ticket } from './ticket';
 })
 export class App {
   protected x = inject(Exchange);
-  protected dark = dark;
-  protected toggleTheme = toggleTheme;
   protected price = price;
   protected percent = percent;
   protected roubles = roubles;

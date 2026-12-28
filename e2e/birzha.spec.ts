@@ -82,9 +82,19 @@ test('phone: no sideways scroll; the theme is kept', async ({ browser }) => {
     await page.getByRole('button', { name: tab }).click()
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
   }
-  await page.getByRole('button', { name: 'Ночь' }).click()
+  await page.getByRole('switch', { name: 'Тёмная тема' }).click()
   await page.reload()
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+  await expect(page.getByRole('switch', { name: 'Тёмная тема' })).toBeChecked()
+})
+
+test('no screen needs sideways scrolling', async ({ page }) => {
+  await open(page)
+  for (const [width, height] of [[320, 640], [844, 390], [768, 1024], [1024, 768], [1920, 1080], [2560, 1440]] as const) {
+    await page.setViewportSize({ width, height })
+    expect(await page.evaluate(() => document.documentElement.scrollWidth), `${width}x${height}`).toBeLessThanOrEqual(width)
+    await expect(page.getByRole('switch', { name: 'Тёмная тема' })).toBeInViewport({ ratio: 1 })
+  }
 })
 
 test('inner doors are closed', async ({ page }) => {

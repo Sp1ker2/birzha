@@ -43,7 +43,7 @@ import type { Kind, Side } from './types';
       </dl>
       <button type="submit" class="send" [class]="side()" [disabled]="busy() || !!problem()">{{ side() === 'buy' ? 'Купить' : 'Продать' }} {{ x.listing()?.name }}</button>
       @if (problem() && qtyText()) { <p class="soft">{{ problem() }}</p> }
-      @if (x.notice(); as n) { <p role="status" [class.down]="n.bad">{{ n.text }}</p> }
+      @if (x.notice(); as n) { <p class="notice" role="status" [class.down]="n.bad">{{ n.text }}</p> }
     </form>
   `,
   styles: `
@@ -53,7 +53,10 @@ import type { Kind, Side } from './types';
     .sides .buy[aria-pressed='true'], .send.buy { background: light-dark(#00745f, var(--buy)); color: var(--on); border-color: transparent; }
     .sides .sell[aria-pressed='true'], .send.sell { background: light-dark(#bb3512, var(--sell)); color: var(--on); border-color: transparent; }
     .parts { display: flex; justify-content: space-between; font-size: 14px; }
-    .parts button { padding: 2px 0; }
+    .parts button { padding: 7px 4px; margin: -4px; }
+    .notice { animation: stamp .35s cubic-bezier(.3, 1.6, .5, 1); }
+    @keyframes stamp { from { opacity: 0; transform: scale(1.35) rotate(-3deg); } }
+    @media (prefers-reduced-motion: reduce) { .notice { animation: none; } }
     dl { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; font-size: 14px; }
     dt { color: var(--soft); }
     dd { text-align: right; }
