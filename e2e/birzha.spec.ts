@@ -6,7 +6,7 @@ const said = (page: Page) => ticket(page).getByRole('status')
 async function open(page: Page, market = 'MEDV') {
   await page.goto(`/?market=${market}`)
   await expect(page.locator('app-book .bids button').first()).toBeVisible()
-  await expect(ticket(page).getByText('1 000 000,00 ₽')).toBeVisible()
+  await expect(ticket(page).getByText('1 000 000,00 ₴')).toBeVisible()
 }
 const last = async (page: Page, market: string): Promise<number> => (await (await page.request.get('/api/markets')).json()).quotes.find((q: { symbol: string }) => q.symbol === market).last
 
@@ -40,7 +40,7 @@ test('an order waits in the book and is cancelled', async ({ page }) => {
   await expect(page.getByText('3 из 3')).toBeVisible()
   await page.getByRole('button', { name: /Отменить заявку/ }).click()
   await expect(page.getByText('Открытых заявок нет')).toBeVisible()
-  await expect(ticket(page).getByText('1 000 000,00 ₽')).toBeVisible()
+  await expect(ticket(page).getByText('1 000 000,00 ₴')).toBeVisible()
 })
 
 test('own trades are saved as a table, and its sum is right', async ({ page }) => {
@@ -105,7 +105,7 @@ test('the exchange proves that nothing was lost', async ({ page }) => {
   await open(page)
   await page.getByRole('button', { name: 'Лидеры и сверка' }).click()
   await expect(page.getByRole('heading', { name: 'Всё сходится' })).toBeVisible()
-  await expect(page.locator('dd.sum')).toHaveText('0,00 ₽')
+  await expect(page.locator('dd.sum')).toHaveText('0,00 ₴')
 })
 
 test('phone: no sideways scroll; the theme is kept', async ({ browser }) => {

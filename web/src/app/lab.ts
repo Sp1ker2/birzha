@@ -55,7 +55,7 @@ const H = 220;
         <p class="soft">Если половины сильно отличаются, правило, скорее всего, просто угадало. Прошлое не обещает будущего.</p>
         <p class="hire">
           @if (x.account()?.robot) { Робот торгует на вашем счёте. <button type="button" class="main" (click)="dismiss()" [disabled]="busy()">Остановить</button> }
-          @else { <button type="button" class="main" (click)="hire()" [disabled]="busy()">Доверить роботу 100 000 ₽</button> }
+          @else { <button type="button" class="main" (click)="hire()" [disabled]="busy()">Доверить роботу 100 000 ₴</button> }
         </p>
       } @else { <p class="soft empty">{{ busy() ? 'Считаем…' : 'Выберите правило, и мы покажем, сколько оно заработало бы за последние два дня.' }}</p> }
       @if (error()) { <p class="down" role="alert">{{ error() }}</p> }

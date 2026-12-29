@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
 import { Exchange } from './exchange';
-import { count, money, percent, roubles, signed } from './format';
+import { count, money, percent, hryvnias, signed } from './format';
 import type { Leader, Proof } from './types';
 
 @Component({
@@ -13,7 +13,7 @@ import type { Leader, Proof } from './types';
         <tbody>
           @for (l of list(); track l.id) {
             <tr [class.me]="l.id === x.account()?.id"><td>{{ $index + 1 }}. {{ l.name }} @if (l.robot) { <span class="soft">робот</span> } @if (l.id === x.account()?.id) { <strong>это вы</strong> }</td>
-              <td [class]="l.profit >= 0 ? 'up' : 'down'">{{ percent((l.profit / (l.equity - l.profit)) * 100) }} ({{ signed(l.profit) }})</td><td>{{ roubles(l.equity) }}</td></tr>
+              <td [class]="l.profit >= 0 ? 'up' : 'down'">{{ percent((l.profit / (l.equity - l.profit)) * 100) }} ({{ signed(l.profit) }})</td><td>{{ hryvnias(l.equity) }}</td></tr>
           }
         </tbody>
       </table>
@@ -51,7 +51,7 @@ export class Leaders {
   protected count = count;
   protected money = money;
   protected percent = percent;
-  protected roubles = roubles;
+  protected hryvnias = hryvnias;
   protected signed = signed;
   protected list = signal<Leader[]>([]);
   protected proof = signal<Proof | null>(null);

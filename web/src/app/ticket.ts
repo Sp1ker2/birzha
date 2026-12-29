@@ -24,7 +24,7 @@ import type { Kind, Side } from './types';
         </select>
       </label>
       @if (kind() !== 'market') {
-        <label class="field">{{ kind() === 'stop' ? 'Сработать при цене, ₽' : 'Цена, ₽' }}
+        <label class="field">{{ kind() === 'stop' ? 'Сработать при цене, ₴' : 'Цена, ₴' }}
           <input #p name="price" inputmode="decimal" autocomplete="off" [value]="priceText()" (input)="priceText.set(p.value)" />
         </label>
       }
@@ -91,7 +91,7 @@ export class Ticket {
     if (this.x.quote()?.halt) return 'Торги приостановлены на несколько секунд.';
     if (!this.qty()) return 'Укажите целое число акций.';
     if (!this.at()) return 'Укажите цену, например 184,20.';
-    if (this.kind() !== 'market' && this.at() % tick) return `Цена должна делиться на ${price(tick)} ₽.`;
+    if (this.kind() !== 'market' && this.at() % tick) return `Цена должна делиться на ${price(tick)} ₴.`;
     const most = this.side() === 'buy' ? affordable(this.x.account()?.cash ?? 0, this.at(), this.kind()) : this.free();
     return this.qty() > most ? `Сейчас можно не больше ${count(most)}.` : '';
   });
@@ -126,7 +126,7 @@ export class Ticket {
     await this.x.place({ market: this.x.market(), side, kind, qty, ...where }, (r) => {
       if (kind === 'stop') return 'Заявка ждёт своей цены.';
       const done = side === 'buy' ? 'Куплено' : 'Продано';
-      const deal = r.filled ? `${done} ${count(r.filled)} по ${price(r.spent! / r.filled)} ₽. ` : '';
+      const deal = r.filled ? `${done} ${count(r.filled)} по ${price(r.spent! / r.filled)} ₴. ` : '';
       return deal + (r.resting ? `В стакане ждут ${count(r.resting)}.` : r.filled! < qty ? 'На остальное не нашлось второй стороны.' : '');
     });
     this.busy.set(false);

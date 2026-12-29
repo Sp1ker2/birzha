@@ -62,7 +62,7 @@ test('a rule is checked on the past and hired; everything adds up', async ({ pag
   await expect(page.getByRole('button', { name: /Доверить роботу/ })).toBeVisible()
   await page.getByRole('button', { name: 'Лидеры и сверка' }).click()
   await expect(page.getByRole('heading', { name: 'Всё сходится' })).toBeVisible()
-  await expect(page.locator('dd.sum')).toHaveText('0,00 ₽')
+  await expect(page.locator('dd.sum')).toHaveText('0,00 ₴')
 })
 
 test('the newest tab has the account, the older one steps aside', async ({ page, context }) => {

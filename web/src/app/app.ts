@@ -4,7 +4,7 @@ import { Chart } from './chart';
 import { Exchange } from './exchange';
 import { Flap } from './flap';
 import { FlapSwitch } from './flap-switch';
-import { percent, price, roubles } from './format';
+import { percent, price, hryvnias } from './format';
 import { Lab } from './lab';
 import { Leaders } from './leaders';
 import { NewsList } from './news';
@@ -26,7 +26,7 @@ import { Ticket } from './ticket';
         }
       </nav>
       <div class="me">
-        <p><strong>{{ roubles(x.equity()) }}</strong> <span [class]="profit() >= 0 ? 'up' : 'down'">{{ percent(profit()) }}</span></p>
+        <p><strong>{{ hryvnias(x.equity()) }}</strong> <span [class]="profit() >= 0 ? 'up' : 'down'">{{ percent(profit()) }}</span></p>
         <button type="button" class="link" (click)="ask()">{{ x.account()?.name ?? '…' }}</button>
       </div>
       <app-flap-switch />
@@ -140,7 +140,7 @@ export class App {
   protected x = inject(Exchange);
   protected price = price;
   protected percent = percent;
-  protected roubles = roubles;
+  protected hryvnias = hryvnias;
   protected tab = signal<'orders' | 'lab' | 'leaders'>('orders');
   protected nameError = signal(false);
   private dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
