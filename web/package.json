@@ -12,8 +12,8 @@
     "@angular/compiler": "^22.0.0",
     "@angular/core": "^22.0.0",
     "@angular/platform-browser": "^22.0.0",
-    "@fontsource-variable/commissioner": "^5.2.0",
-    "@fontsource/prata": "^5.2.0",
+    "@fontsource-variable/commissioner": "^6.0.0",
+    "@fontsource/prata": "^6.0.0",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0"
   },
@@ -23,7 +23,7 @@
     "@angular/compiler-cli": "^22.0.0",
     "jsdom": "^31.3.0",
     "prettier": "^3.8.1",
-    "typescript": "~6.0.0",
+    "typescript": "~7.1.2",
     "vitest": "^5.1.2"
   }
 }
