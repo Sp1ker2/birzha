@@ -35,7 +35,7 @@ func (h Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		var e *Error
 		if !errors.As(err, &e) {
 			if r.Context().Err() == nil {
-				slog.Error("request failed", "method", oneLine(r.Method), "route", r.Pattern, "err", oneLine(err.Error()))
+				slog.Error("request failed", "method", oneLine(r.Method), "route", oneLine(r.Pattern), "err", oneLine(err.Error()))
 			}
 			e = Fail(http.StatusInternalServerError, "internal", "internal error")
 		}
