@@ -59,7 +59,7 @@ func (p *page) start(saved js.Value) error {
 	if saved.Truthy() {
 		err := json.Unmarshal(bytesOf(saved), &was)
 		if err == nil {
-			state, err = market.Load(was.State)
+			state, err = market.Load(robots.Renamed(was.State))
 		}
 		if err == nil {
 			err = state.Audit()

@@ -162,7 +162,7 @@ func TestTheFloorLives(t *testing.T) {
 		})
 
 		// A person hires a robot, and it leaves when the key is taken back.
-		opened, err := d.Do(ctx, market.Command{Open: &market.Open{Token: "x", Name: "Человек", Cash: 1_000_000_00}})
+		opened, err := d.Do(ctx, market.Command{Open: &market.Open{Token: "x", Name: "Людина", Cash: 1_000_000_00}})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -218,4 +218,30 @@ func ask(t *testing.T, f *Floor, ctx context.Context, method, path string, body 
 	t.Helper()
 	status, _ := web.Call(ctx, f.Handler(ctx), method, path, nil, body, nil)
 	return status
+}
+
+func TestSavedExchangeGetsNamesOfToday(t *testing.T) {
+	s := market.New()
+	add := func(token, name string) int64 {
+		return s.Apply(market.Command{Open: &market.Open{Token: token, Name: name, Cash: 100}}).ID
+	}
+	maker := add(hashed("robot: Меняла Самовар"), "Меняла Самовар")
+	crowd := add(hashed("robot: Толпа Парус"), "Толпа Парус")
+	guest, person := add("guest", "Весёлый хомяк"), add("person", "Самовар")
+	data, err := s.Save()
+	if err != nil {
+		t.Fatal(err)
+	}
+	after, err := market.Load(Renamed(data))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for id, name := range map[int64]string{maker: "Міняйло Смачновар", crowd: "Юрба Парус", guest: "Веселий хом’як", person: "Самовар"} {
+		if got := after.Account(id).Name; got != name {
+			t.Errorf("%q instead of %q", got, name)
+		}
+	}
+	if after.ByToken(hashed(key("Міняйло Смачновар"))) != maker || after.ByToken(hashed(key("Юрба Парус"))) != crowd {
+		t.Error("the robots must find their accounts")
+	}
 }

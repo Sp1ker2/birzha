@@ -133,7 +133,7 @@ func (f *Floor) work(ctx context.Context, l market.Listing, r robot) {
 	h := fnv.New64()
 	h.Write([]byte(r.name))
 	rng := rand.New(rand.NewPCG(h.Sum64(), rand.Uint64()))
-	token, opened := "robot: "+r.name, false
+	token, opened := key(r.name), false
 	pause := r.pause * rng.Float64()
 	if r.maker {
 		pause = 0 // the book must not be empty when somebody comes
