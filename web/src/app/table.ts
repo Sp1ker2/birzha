@@ -11,9 +11,9 @@ const moment = (ms: number) => {
 export function table(fills: Fill[], names: Record<string, string>): string {
   const rows = fills.toSorted((a, b) => a.time - b.time || a.id - b.id).map((f) => {
     const sum = f.price * f.qty;
-    return [moment(f.time), names[f.market] ?? f.market, f.side === 'buy' ? 'Покупка' : 'Продажа', f.qty, hryvnias(f.price), hryvnias(f.fee), hryvnias((f.side === 'buy' ? -sum : sum) - f.fee)];
+    return [moment(f.time), names[f.market] ?? f.market, f.side === 'buy' ? 'Купівля' : 'Продаж', f.qty, hryvnias(f.price), hryvnias(f.fee), hryvnias((f.side === 'buy' ? -sum : sum) - f.fee)];
   });
-  return '\ufeff' + [['Время', 'Компания', 'Сделка', 'Штук', 'Цена', 'Комиссия', 'Деньги'], ...rows].map((r) => r.join(';') + '\r\n').join('');
+  return '\ufeff' + [['Час', 'Компанія', 'Угода', 'Штук', 'Ціна', 'Комісія', 'Гроші'], ...rows].map((r) => r.join(';') + '\r\n').join('');
 }
 
 export function save(text: string, name: string): void {

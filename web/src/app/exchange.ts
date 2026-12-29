@@ -8,10 +8,10 @@ const ROWS = 14;
 const REPEAT = [500, 1000, 2000, 3000]; // ms between attempts: a restart of the exchange takes about a second
 
 const refusals: Record<string, string> = {
-  bad_order: 'Проверьте цену и количество.', no_money: 'Не хватает денег на счёте.', no_shares: 'Столько свободных акций у вас нет.',
-  no_liquidity: 'Сейчас не с кем совершить такую сделку.', would_trade: 'Заявка исполнилась бы сразу, а вы просили только ждать.',
-  halted: 'Торги приостановлены: цена изменилась слишком резко.', too_many_orders: 'Открыто слишком много заявок. Отмените лишние.',
-  price_too_far: 'Цена слишком далеко от рыночной.', no_order: 'Этой заявки уже нет.',
+  bad_order: 'Перевірте ціну й кількість.', no_money: 'На рахунку бракує грошей.', no_shares: 'У вас немає стільки вільних акцій.',
+  no_liquidity: 'Зараз немає з ким укласти таку угоду.', would_trade: 'Заявка виконалася б одразу, а ви просили лише чекати.',
+  halted: 'Торги призупинено: ціна змінилася надто різко.', too_many_orders: 'Відкрито забагато заявок. Скасуйте зайві.',
+  price_too_far: 'Ціна надто далека від ринкової.', no_order: 'Цієї заявки вже немає.',
 };
 
 /** Hears the live messages of a market and says what to show instead. */
@@ -125,7 +125,7 @@ export class Exchange {
     try {
       const { placed } = await this.send({ ...order, ref: randomName() });
       const r = placed[0]!;
-      this.notice.set({ text: r.refusal ? (refusals[r.refusal] ?? 'Заявка не принята.') : describe(r), bad: !!r.refusal });
+      this.notice.set({ text: r.refusal ? (refusals[r.refusal] ?? 'Заявку не прийнято.') : describe(r), bad: !!r.refusal });
       return !r.refusal;
     } catch (e) {
       this.complain(e);
@@ -144,7 +144,7 @@ export class Exchange {
       } catch (e) {
         const unclear = e instanceof HttpErrorResponse && (e.status === 0 || e.status >= 500);
         if (!unclear || !pause) throw e;
-        this.notice.set({ text: 'Связь прервалась. Отправляем ту же заявку ещё раз, дважды она не исполнится.', bad: true });
+        this.notice.set({ text: 'Зв’язок перервався. Надсилаємо ту саму заявку ще раз, двічі вона не виконається.', bad: true });
         await new Promise((go) => setTimeout(go, pause));
       }
     }
@@ -154,7 +154,7 @@ export class Exchange {
   async cancel(ids: number[] | 'all') {
     try {
       await firstValueFrom(this.http.post('/api/orders', ids === 'all' ? { cancel_all: '' } : { cancel: ids }));
-      this.notice.set({ text: ids === 'all' ? 'Все заявки отменены.' : 'Заявка отменена.', bad: false });
+      this.notice.set({ text: ids === 'all' ? 'Усі заявки скасовано.' : 'Заявку скасовано.', bad: false });
     } catch (e) {
       this.complain(e);
     }
@@ -162,7 +162,7 @@ export class Exchange {
 
   complain(e: unknown) {
     const status = e instanceof HttpErrorResponse ? e.status : 0;
-    const text = status === 429 ? 'Слишком часто. Подождите немного.' : status ? 'Биржа не смогла это сделать.' : 'Нет связи с биржей. Заявка могла не дойти: проверьте список заявок.';
+    const text = status === 429 ? 'Занадто часто. Зачекайте трохи.' : status ? 'Біржа не змогла це зробити.' : 'Немає зв’язку з біржею. Заявка могла не дійти: перевірте список заявок.';
     this.notice.set({ text, bad: true });
   }
 

@@ -10,25 +10,25 @@ import type { Kind, Side } from './types';
   template: `
     <form (submit)="$event.preventDefault(); send()">
       <div class="sides" role="group" aria-label="Сторона">
-        <button type="button" class="buy" [attr.aria-pressed]="side() === 'buy'" (click)="side.set('buy')">Купить</button>
-        <button type="button" class="sell" [attr.aria-pressed]="side() === 'sell'" (click)="side.set('sell')">Продать</button>
+        <button type="button" class="buy" [attr.aria-pressed]="side() === 'buy'" (click)="side.set('buy')">Купити</button>
+        <button type="button" class="sell" [attr.aria-pressed]="side() === 'sell'" (click)="side.set('sell')">Продати</button>
       </div>
-      <label class="field">Как
+      <label class="field">Як
         <select #k (change)="kind.set($any(k.value))">
-          <option value="market" [selected]="kind() === 'market'">Сразу, по лучшей цене</option>
-          <option value="limit" [selected]="kind() === 'limit'">По своей цене, можно ждать</option>
-          <option value="post_only" [selected]="kind() === 'post_only'">По своей цене, только ждать</option>
-          <option value="ioc" [selected]="kind() === 'ioc'">По своей цене, что успеет</option>
-          <option value="fok" [selected]="kind() === 'fok'">По своей цене, всё или ничего</option>
-          <option value="stop" [selected]="kind() === 'stop'">Когда цена дойдёт до…</option>
+          <option value="market" [selected]="kind() === 'market'">Одразу, за найкращою ціною</option>
+          <option value="limit" [selected]="kind() === 'limit'">За своєю ціною, можна чекати</option>
+          <option value="post_only" [selected]="kind() === 'post_only'">За своєю ціною, лише чекати</option>
+          <option value="ioc" [selected]="kind() === 'ioc'">За своєю ціною, що встигне</option>
+          <option value="fok" [selected]="kind() === 'fok'">За своєю ціною, усе або нічого</option>
+          <option value="stop" [selected]="kind() === 'stop'">Коли ціна дійде до…</option>
         </select>
       </label>
       @if (kind() !== 'market') {
-        <label class="field">{{ kind() === 'stop' ? 'Сработать при цене, ₴' : 'Цена, ₴' }}
+        <label class="field">{{ kind() === 'stop' ? 'Спрацювати за ціни, ₴' : 'Ціна, ₴' }}
           <input #p name="price" inputmode="decimal" autocomplete="off" [value]="priceText()" (input)="priceText.set(p.value)" />
         </label>
       }
-      <label class="field">Сколько акций
+      <label class="field">Скільки акцій
         <input #q name="qty" inputmode="numeric" autocomplete="off" [value]="qtyText()" (input)="qtyText.set(q.value)" />
       </label>
       <div class="parts">
@@ -37,11 +37,11 @@ import type { Kind, Side } from './types';
         }
       </div>
       <dl>
-        <dt>{{ side() === 'buy' ? 'Примерно заплатите' : 'Примерно получите' }}</dt><dd>{{ total() ? money(total()) : '—' }}</dd>
-        <dt>{{ side() === 'buy' ? 'Свободно денег' : 'Свободно акций' }}</dt>
+        <dt>{{ side() === 'buy' ? 'Приблизно заплатите' : 'Приблизно отримаєте' }}</dt><dd>{{ total() ? money(total()) : '—' }}</dd>
+        <dt>{{ side() === 'buy' ? 'Вільних грошей' : 'Вільних акцій' }}</dt>
         <dd>{{ side() === 'buy' ? money(x.account()?.cash ?? 0) : count(free()) }}</dd>
       </dl>
-      <button type="submit" class="send" [class]="side()" [disabled]="busy() || !!problem()">{{ side() === 'buy' ? 'Купить' : 'Продать' }} {{ x.listing()?.name }}</button>
+      <button type="submit" class="send" [class]="side()" [disabled]="busy() || !!problem()">{{ side() === 'buy' ? 'Купити' : 'Продати' }} {{ x.listing()?.name }}</button>
       @if (problem() && qtyText()) { <p class="soft">{{ problem() }}</p> }
       @if (x.notice(); as n) { <p class="notice" role="status" [class.down]="n.bad">{{ n.text }}</p> }
     </form>
@@ -88,12 +88,12 @@ export class Ticket {
   protected free = computed(() => this.x.account()?.shares[this.x.market()]?.free ?? 0);
   protected problem = computed(() => {
     const tick = this.x.listing()?.tick ?? 1;
-    if (this.x.quote()?.halt) return 'Торги приостановлены на несколько секунд.';
-    if (!this.qty()) return 'Укажите целое число акций.';
-    if (!this.at()) return 'Укажите цену, например 184,20.';
-    if (this.kind() !== 'market' && this.at() % tick) return `Цена должна делиться на ${price(tick)} ₴.`;
+    if (this.x.quote()?.halt) return 'Торги призупинено на кілька секунд.';
+    if (!this.qty()) return 'Укажіть ціле число акцій.';
+    if (!this.at()) return 'Укажіть ціну, наприклад 184,20.';
+    if (this.kind() !== 'market' && this.at() % tick) return `Ціна має ділитися на ${price(tick)} ₴.`;
     const most = this.side() === 'buy' ? affordable(this.x.account()?.cash ?? 0, this.at(), this.kind()) : this.free();
-    return this.qty() > most ? `Сейчас можно не больше ${count(most)}.` : '';
+    return this.qty() > most ? `Зараз можна не більше ${count(most)}.` : '';
   });
 
   constructor() {
@@ -124,10 +124,10 @@ export class Ticket {
     const [side, kind, qty] = [this.side(), this.kind(), this.qty()];
     const where = kind === 'market' ? {} : kind === 'stop' ? { trigger: this.at() } : { price: this.at() };
     await this.x.place({ market: this.x.market(), side, kind, qty, ...where }, (r) => {
-      if (kind === 'stop') return 'Заявка ждёт своей цены.';
+      if (kind === 'stop') return 'Заявка чекає на свою ціну.';
       const done = side === 'buy' ? 'Куплено' : 'Продано';
       const deal = r.filled ? `${done} ${count(r.filled)} по ${price(r.spent! / r.filled)} ₴. ` : '';
-      return deal + (r.resting ? `В стакане ждут ${count(r.resting)}.` : r.filled! < qty ? 'На остальное не нашлось второй стороны.' : '');
+      return deal + (r.resting ? `У стакані чекають ${count(r.resting)}.` : r.filled! < qty ? 'Для решти не знайшлося другої сторони.' : '');
     });
     this.busy.set(false);
   }

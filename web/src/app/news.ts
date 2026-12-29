@@ -8,17 +8,17 @@ import type { News } from './types';
   selector: 'app-news',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <h2>Новости</h2>
-    <p class="soft">Устройте новость про «{{ x.listing()?.name }}» и смотрите, что будет с ценой.</p>
+    <h2>Новини</h2>
+    <p class="soft">Створіть новину про «{{ x.listing()?.name }}» і подивіться, що буде з ціною.</p>
     <div class="make">
-      <button type="button" class="up" (click)="make(true)" [disabled]="busy()">▲ Хорошую</button>
-      <button type="button" class="down" (click)="make(false)" [disabled]="busy()">▼ Плохую</button>
+      <button type="button" class="up" (click)="make(true)" [disabled]="busy()">▲ Добру</button>
+      <button type="button" class="down" (click)="make(false)" [disabled]="busy()">▼ Погану</button>
     </div>
     @if (error()) { <p class="down" role="alert">{{ error() }}</p> }
     <ol class="scroll">
       @for (n of list(); track n.id) {
         <li><time>{{ time(n.time) }}</time> <span [class]="n.good ? 'up' : 'down'">{{ n.good ? '▲' : '▼' }}</span> {{ n.text }}</li>
-      } @empty { <li class="soft">Пока тихо.</li> }
+      } @empty { <li class="soft">Поки тихо.</li> }
     </ol>
   `,
   styles: `
@@ -56,7 +56,7 @@ export class NewsList {
       const item = await this.x.makeNews(good);
       this.list.update((l) => [item, ...l.filter((n) => n.id !== item.id)]);
     } catch (e) {
-      this.error.set(e instanceof HttpErrorResponse && e.status === 429 ? 'Рынок ещё не пришёл в себя. Подождите 15 секунд.' : 'Не получилось. Попробуйте ещё раз.');
+      this.error.set(e instanceof HttpErrorResponse && e.status === 429 ? 'Ринок ще не оговтався. Зачекайте 15 секунд.' : 'Не вийшло. Спробуйте ще раз.');
     } finally {
       this.busy.set(false);
     }

@@ -9,10 +9,10 @@ import type { Leader, Proof } from './types';
   template: `
     <section>
       <table>
-        <thead><tr><th>Кто</th><th>Результат</th><th>Всего на счёте</th></tr></thead>
+        <thead><tr><th>Хто</th><th>Результат</th><th>Усього на рахунку</th></tr></thead>
         <tbody>
           @for (l of list(); track l.id) {
-            <tr [class.me]="l.id === x.account()?.id"><td>{{ $index + 1 }}. {{ l.name }} @if (l.robot) { <span class="soft">робот</span> } @if (l.id === x.account()?.id) { <strong>это вы</strong> }</td>
+            <tr [class.me]="l.id === x.account()?.id"><td>{{ $index + 1 }}. {{ l.name }} @if (l.robot) { <span class="soft">робот</span> } @if (l.id === x.account()?.id) { <strong>це ви</strong> }</td>
               <td [class]="l.profit >= 0 ? 'up' : 'down'">{{ percent((l.profit / (l.equity - l.profit)) * 100) }} ({{ signed(l.profit) }})</td><td>{{ hryvnias(l.equity) }}</td></tr>
           }
         </tbody>
@@ -20,15 +20,15 @@ import type { Leader, Proof } from './types';
     </section>
     @if (proof(); as p) {
       <section class="proof">
-        <h2>{{ p.ok ? 'Всё сходится' : 'Не сходится!' }}</h2>
-        <p class="soft">Биржа сама пересчитывает все счета. Ни одна копейка и ни одна акция не должна появиться или пропасть.</p>
+        <h2>{{ p.ok ? 'Усе сходиться' : 'Не сходиться!' }}</h2>
+        <p class="soft">Біржа сама перераховує всі рахунки. Жодна копійка й жодна акція не має з’явитися чи зникнути.</p>
         <dl>
-          <dt>Выдано всем</dt><dd>{{ money(p.granted) }}</dd>
-          <dt>Сейчас на счетах</dt><dd>{{ money(p.cash) }}</dd>
-          <dt>Комиссии биржи</dt><dd>{{ money(p.fees) }}</dd>
-          <dt class="sum">Разница</dt><dd class="sum">{{ money(p.granted - p.cash - p.fees) }}</dd>
-          <dt>Команд выполнено</dt><dd>{{ count(p.commands) }}</dd>
-          <dt>Сделок</dt><dd>{{ count(p.trades) }}</dd>
+          <dt>Видано всім</dt><dd>{{ money(p.granted) }}</dd>
+          <dt>Зараз на рахунках</dt><dd>{{ money(p.cash) }}</dd>
+          <dt>Комісії біржі</dt><dd>{{ money(p.fees) }}</dd>
+          <dt class="sum">Різниця</dt><dd class="sum">{{ money(p.granted - p.cash - p.fees) }}</dd>
+          <dt>Команд виконано</dt><dd>{{ count(p.commands) }}</dd>
+          <dt>Угод</dt><dd>{{ count(p.trades) }}</dd>
         </dl>
       </section>
     }

@@ -9,29 +9,29 @@ import { Inside } from './inside';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [App, Flap],
   template: `
-    <p class="where soft"><span>Работает в вашем браузере, без сервера</span> <a href="https://sp1ker2.github.io/" target="_top">Все проекты</a></p>
+    <p class="where soft"><span>Працює у вашому браузері, без сервера</span> <a href="https://sp1ker2.github.io/" target="_top">Усі проєкти</a></p>
     @switch (inside.state()) {
       @case ('ready') { <app-root /> }
       @case ('loading') {
         <div class="hall">
-          <h1>Биржа</h1>
+          <h1>Біржа</h1>
           <p class="done"><app-flap [value]="percent()" /> %</p>
-          <progress max="1" [value]="inside.loaded()" aria-label="Загрузка биржи"></progress>
-          <p class="soft" role="status">{{ inside.loaded() < 1 ? 'Загружаем биржу в ваш браузер. Это около 2 МБ.' : 'Роботы занимают места.' }}</p>
+          <progress max="1" [value]="inside.loaded()" aria-label="Завантаження біржі"></progress>
+          <p class="soft" role="status">{{ inside.loaded() < 1 ? 'Завантажуємо біржу у ваш браузер. Це близько 2 МБ.' : 'Роботи займають місця.' }}</p>
         </div>
       }
       @case ('moved') {
         <div class="hall">
-          <h1>Биржа открыта в другой вкладке</h1>
-          <p class="soft">Счёт один, поэтому торги продолжаются только там.</p>
-          <button type="button" class="main" (click)="again()">Вернуть сюда</button>
+          <h1>Біржа відкрита в іншій вкладці</h1>
+          <p class="soft">Рахунок один, тому торги тривають лише там.</p>
+          <button type="button" class="main" (click)="again()">Повернути сюди</button>
         </div>
       }
       @case ('broken') {
         <div class="hall">
-          <h1>Биржа не открылась</h1>
-          <p class="soft">Проверьте связь и попробуйте ещё раз. Нужен браузер не старше 2023 года.</p>
-          <button type="button" class="main" (click)="again()">Попробовать ещё раз</button>
+          <h1>Біржа не відкрилася</h1>
+          <p class="soft">Перевірте зв’язок і спробуйте ще раз. Потрібен браузер, не старший за 2023 рік.</p>
+          <button type="button" class="main" (click)="again()">Спробувати ще раз</button>
         </div>
       }
     }

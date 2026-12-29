@@ -1,6 +1,6 @@
-const two = new Intl.NumberFormat('ru', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const whole = new Intl.NumberFormat('ru', { maximumFractionDigits: 0 });
-const clock = new Intl.DateTimeFormat('ru', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+const two = new Intl.NumberFormat('uk', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const whole = new Intl.NumberFormat('uk', { maximumFractionDigits: 0 });
+const clock = new Intl.DateTimeFormat('uk', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
 
 /** Kopecks as hryvnias. */
 export const price = (kopecks: number) => two.format(kopecks / 100);

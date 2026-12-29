@@ -7,14 +7,14 @@ import type { Level } from './types';
   selector: 'app-book',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="seg head" role="group" aria-label="Что показать">
+    <div class="seg head" role="group" aria-label="Що показати">
       <button type="button" [attr.aria-pressed]="!tape()" (click)="tape.set(false)">Стакан</button>
-      <button type="button" [attr.aria-pressed]="tape()" (click)="tape.set(true)">Сделки</button>
+      <button type="button" [attr.aria-pressed]="tape()" (click)="tape.set(true)">Угоди</button>
     </div>
     @if (tape()) {
       <div class="scroll tape">
         <table>
-          <thead><tr><th>Время</th><th>Цена</th><th>Штук</th></tr></thead>
+          <thead><tr><th>Час</th><th>Ціна</th><th>Штук</th></tr></thead>
           <tbody>
             @for (t of x.tape(); track t.id) {
               <tr><td class="soft">{{ time(t.time) }}</td><td [class]="t.taker === 'buy' ? 'up' : 'down'">{{ t.taker === 'buy' ? '▲' : '▼' }} {{ price(t.price) }}</td><td>{{ count(t.qty) }}</td></tr>
@@ -23,13 +23,13 @@ import type { Level } from './types';
         </table>
       </div>
     } @else {
-      <div class="rows asks" aria-label="Продают">
+      <div class="rows asks" aria-label="Продають">
         @for (r of asks(); track r.price) {
           <button type="button" [style.--part.%]="r.part" [class.own]="r.own" (click)="pick(r.price)"><b>{{ price(r.price) }}</b><span>{{ count(r.qty) }}</span></button>
         }
       </div>
-      <p class="gap"><strong>{{ price(x.quote()?.last ?? 0) }}</strong><span class="soft">разница {{ price(gap()) }}</span></p>
-      <div class="rows bids" aria-label="Покупают">
+      <p class="gap"><strong>{{ price(x.quote()?.last ?? 0) }}</strong><span class="soft">різниця {{ price(gap()) }}</span></p>
+      <div class="rows bids" aria-label="Купують">
         @for (r of bids(); track r.price) {
           <button type="button" [style.--part.%]="r.part" [class.own]="r.own" (click)="pick(r.price)"><b>{{ price(r.price) }}</b><span>{{ count(r.qty) }}</span></button>
         }

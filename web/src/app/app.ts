@@ -17,8 +17,8 @@ import { Ticket } from './ticket';
   imports: [BookView, Chart, Flap, FlapSwitch, Lab, Leaders, NewsList, Orders, Ticket],
   template: `
     <header>
-      <h1>Биржа</h1>
-      <nav aria-label="Компании">
+      <h1>Біржа</h1>
+      <nav aria-label="Компанії">
         @for (m of markets(); track m.symbol) {
           <button type="button" [attr.aria-pressed]="m.symbol === x.market()" (click)="x.watch(m.symbol)">
             <span>{{ m.name }}</span>@for (p of [m.last]; track p) { <span class="tick">{{ price(p) }}</span> }<span [class]="m.day >= 0 ? 'up' : 'down'">{{ percent(m.day) }}</span>
@@ -31,14 +31,14 @@ import { Ticket } from './ticket';
       </div>
       <app-flap-switch />
     </header>
-    @if (x.failed()) { <p class="alarm" role="alert">Биржа не отвечает. Пробуем ещё раз…</p> }
+    @if (x.failed()) { <p class="alarm" role="alert">Біржа не відповідає. Пробуємо ще раз…</p> }
     <main>
       <section class="sheet price">
         <div class="now">
           <div><h2>{{ x.listing()?.name }}</h2><p class="soft">{{ x.listing()?.about }}</p></div>
           <app-flap [value]="x.quote()?.last ?? 0" />
-          @if (halted()) { <p class="halt" role="status">Торги приостановлены: цена изменилась больше чем на 10 % за минуту. Осталось {{ halted() }} с</p> }
-          @else if (!x.online()) { <p class="soft" role="status">Соединяемся…</p> }
+          @if (halted()) { <p class="halt" role="status">Торги призупинено: ціна змінилася більш ніж на 10 % за хвилину. Залишилося {{ halted() }} с</p> }
+          @else if (!x.online()) { <p class="soft" role="status">З’єднуємося…</p> }
         </div>
         <app-chart />
       </section>
@@ -48,10 +48,10 @@ import { Ticket } from './ticket';
         <app-news class="sheet" />
       </aside>
       <section class="sheet more">
-        <div class="seg" role="group" aria-label="Раздел">
-          <button type="button" [attr.aria-pressed]="tab() === 'orders'" (click)="tab.set('orders')">Мой счёт</button>
-          <button type="button" [attr.aria-pressed]="tab() === 'lab'" (click)="tab.set('lab')">Свой робот</button>
-          <button type="button" [attr.aria-pressed]="tab() === 'leaders'" (click)="tab.set('leaders')">Лидеры и сверка</button>
+        <div class="seg" role="group" aria-label="Розділ">
+          <button type="button" [attr.aria-pressed]="tab() === 'orders'" (click)="tab.set('orders')">Мій рахунок</button>
+          <button type="button" [attr.aria-pressed]="tab() === 'lab'" (click)="tab.set('lab')">Свій робот</button>
+          <button type="button" [attr.aria-pressed]="tab() === 'leaders'" (click)="tab.set('leaders')">Лідери та звірка</button>
         </div>
         @switch (tab()) {
           @case ('orders') { <app-orders /> }
@@ -60,12 +60,12 @@ import { Ticket } from './ticket';
         }
       </section>
     </main>
-    <footer class="soft">Компании, деньги и люди в новостях придуманы. Сделки, очереди и роботы настоящие. <a href="https://github.com/Sp1ker2/birzha">Как это сделано</a></footer>
+    <footer class="soft">Компанії, гроші та люди в новинах вигадані. Угоди, черги й роботи справжні. <a href="https://github.com/Sp1ker2/birzha">Як це зроблено</a></footer>
     <dialog #dialog (click)="$event.target === dialog && dialog.close()">
       <form (submit)="$event.preventDefault(); rename(n.value)">
-        <label class="field">Как вас называть в списке лидеров <input #n maxlength="24" [value]="x.account()?.name" /></label>
-        @if (nameError()) { <p class="down" role="alert">Нужно от 2 до 24 букв.</p> }
-        <button type="submit" class="main">Сохранить</button>
+        <label class="field">Як вас називати у списку лідерів <input #n maxlength="24" [value]="x.account()?.name" /></label>
+        @if (nameError()) { <p class="down" role="alert">Потрібно від 2 до 24 літер.</p> }
+        <button type="submit" class="main">Зберегти</button>
       </form>
     </dialog>
   `,

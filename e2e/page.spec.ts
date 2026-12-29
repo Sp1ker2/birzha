@@ -30,38 +30,38 @@ test('buy, wait in the queue, cancel; the account is there after a reload', asyn
   await page.locator('app-book .bids button').nth(8).click()
   await ticket(page).locator('[name=qty]').fill('3')
   await ticket(page).locator('.send').click()
-  await expect(ticket(page).getByRole('status')).toContainText('В стакане ждут 3')
+  await expect(ticket(page).getByRole('status')).toContainText('У стакані чекають 3')
   const name = await page.locator('.me button').textContent()
   await page.waitForTimeout(2500) // it is saved a moment later
   await page.reload()
   await expect(page.locator('app-orders section').first().getByRole('row', { name: /Медовик/ })).toContainText('100')
   await expect(page.locator('.me button')).toHaveText(name!)
-  await page.getByRole('button', { name: /Отменить заявку/ }).click()
-  await expect(page.getByText('Открытых заявок нет')).toBeVisible()
+  await page.getByRole('button', { name: /Скасувати заявку/ }).click()
+  await expect(page.getByText('Відкритих заявок немає')).toBeVisible()
 })
 
 test('the chart has a past, bad news push the price down', async ({ page }) => {
   await open(page, 'RKTA')
-  await expect(page.locator('app-chart .bar p')).toContainText('объём')
+  await expect(page.locator('app-chart .bar p')).toContainText('обсяг')
   const before = await last(page)
-  await page.getByRole('button', { name: /Плохую/ }).click()
+  await page.getByRole('button', { name: /Погану/ }).click()
   await expect(page.locator('app-news li').first()).toContainText('▼')
   await expect.poll(() => last(page), { timeout: 40_000 }).toBeLessThan(before * 0.98)
 })
 
 test('a rule is checked on the past and hired; everything adds up', async ({ page }) => {
   await open(page, 'SMVR')
-  await page.getByRole('button', { name: 'Свой робот' }).click()
-  for (const rule of ['Отскок', 'Прорыв', 'Две средние']) {
+  await page.getByRole('button', { name: 'Свій робот' }).click()
+  for (const rule of ['Відскок', 'Прорив', 'Дві середні']) {
     await page.getByLabel('Правило').selectOption(rule)
     await expect(page.locator('app-lab svg path')).toHaveCount(2)
   }
-  await page.getByRole('button', { name: /Доверить роботу/ }).click()
-  await expect(page.getByText('Робот торгует на вашем счёте')).toBeVisible()
-  await page.getByRole('button', { name: 'Остановить' }).click()
-  await expect(page.getByRole('button', { name: /Доверить роботу/ })).toBeVisible()
-  await page.getByRole('button', { name: 'Лидеры и сверка' }).click()
-  await expect(page.getByRole('heading', { name: 'Всё сходится' })).toBeVisible()
+  await page.getByRole('button', { name: /Довірити роботові/ }).click()
+  await expect(page.getByText('Робот торгує на вашому рахунку')).toBeVisible()
+  await page.getByRole('button', { name: 'Зупинити' }).click()
+  await expect(page.getByRole('button', { name: /Довірити роботові/ })).toBeVisible()
+  await page.getByRole('button', { name: 'Лідери та звірка' }).click()
+  await expect(page.getByRole('heading', { name: 'Усе сходиться' })).toBeVisible()
   await expect(page.locator('dd.sum')).toHaveText('0,00 ₴')
 })
 
@@ -69,10 +69,10 @@ test('the newest tab has the account, the older one steps aside', async ({ page,
   await open(page)
   const second = await context.newPage()
   await open(second)
-  await expect(page.getByRole('heading', { name: 'Биржа открыта в другой вкладке' })).toBeVisible()
-  await page.getByRole('button', { name: 'Вернуть сюда' }).click()
+  await expect(page.getByRole('heading', { name: 'Біржа відкрита в іншій вкладці' })).toBeVisible()
+  await page.getByRole('button', { name: 'Повернути сюди' }).click()
   await expect(page.locator('app-book .bids button').first()).toBeVisible()
-  await expect(second.getByRole('heading', { name: 'Биржа открыта в другой вкладке' })).toBeVisible()
+  await expect(second.getByRole('heading', { name: 'Біржа відкрита в іншій вкладці' })).toBeVisible()
 })
 
 test('any address opens the exchange', async ({ page }) => {
@@ -87,7 +87,7 @@ test('works in a frame of the portfolio', async ({ page }) => {
   await expect(frame.locator('app-book .bids button').first()).toBeVisible()
   await ticket(frame).locator('.send').click()
   await expect(ticket(frame).getByRole('status')).toContainText('Куплено 10 по')
-  await expect(frame.getByRole('link', { name: 'Все проекты' })).toHaveAttribute('target', '_top')
+  await expect(frame.getByRole('link', { name: 'Усі проєкти' })).toHaveAttribute('target', '_top')
 })
 
 for (const colorScheme of ['light', 'dark'] as const) {
@@ -97,11 +97,11 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await open(page)
       for (const [width, height] of [[320, 640], [390, 844], [1280, 800]] as const) {
         await page.setViewportSize({ width, height })
-        for (const tab of ['Свой робот', 'Лидеры и сверка', 'Мой счёт']) {
+        for (const tab of ['Свій робот', 'Лідери та звірка', 'Мій рахунок']) {
           await page.getByRole('button', { name: tab }).click()
           expect(await wide(page), `${width}, ${tab}`).toBeLessThanOrEqual(width)
         }
-        await expect(page.getByText('Работает в вашем браузере, без сервера')).toBeVisible()
+        await expect(page.getByText('Працює у вашому браузері, без сервера')).toBeVisible()
       }
     })
   })
@@ -110,8 +110,8 @@ for (const colorScheme of ['light', 'dark'] as const) {
 base('without the file of the exchange the page says so and tries again', async ({ page }) => {
   await page.context().route('**/exchange.bin', (r) => r.abort())
   await page.goto('/birzha/')
-  await expect(page.getByRole('heading', { name: 'Биржа не открылась' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Біржа не відкрилася' })).toBeVisible()
   await page.context().unroute('**/exchange.bin')
-  await page.getByRole('button', { name: 'Попробовать ещё раз' }).click()
+  await page.getByRole('button', { name: 'Спробувати ще раз' }).click()
   await expect(page.locator('app-book .bids button').first()).toBeVisible()
 })

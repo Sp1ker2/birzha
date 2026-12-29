@@ -6,12 +6,12 @@ import type { Plan, Report } from './types';
 
 interface Strategy { id: string; name: string; idea: string; params: { id: string; name: string; min: number; max: number; step: number; value: number }[] }
 const strategies: Strategy[] = [
-  { id: 'crossing', name: 'Две средние', idea: 'Держит акции, пока быстрая средняя цена выше медленной.', params: [
-    { id: 'fast', name: 'Быстрая, свечей', min: 2, max: 100, step: 1, value: 20 }, { id: 'slow', name: 'Медленная, свечей', min: 3, max: 300, step: 1, value: 100 }] },
-  { id: 'bounce', name: 'Отскок', idea: 'Покупает, когда цена упала необычно сильно, и продаёт, когда она вернулась к средней.', params: [
-    { id: 'period', name: 'Средняя, свечей', min: 5, max: 300, step: 1, value: 60 }, { id: 'width', name: 'Насколько необычно', min: 0.5, max: 4, step: 0.1, value: 2 }] },
-  { id: 'breakout', name: 'Прорыв', idea: 'Покупает на новом максимуме и продаёт на новом минимуме.', params: [
-    { id: 'period', name: 'Максимум за, свечей', min: 5, max: 300, step: 1, value: 60 }, { id: 'stop', name: 'Минимум за, свечей', min: 3, max: 300, step: 1, value: 30 }] },
+  { id: 'crossing', name: 'Дві середні', idea: 'Тримає акції, поки швидка середня ціна вища за повільну.', params: [
+    { id: 'fast', name: 'Швидка, свічок', min: 2, max: 100, step: 1, value: 20 }, { id: 'slow', name: 'Повільна, свічок', min: 3, max: 300, step: 1, value: 100 }] },
+  { id: 'bounce', name: 'Відскок', idea: 'Купує, коли ціна впала незвично сильно, і продає, коли вона повернулася до середньої.', params: [
+    { id: 'period', name: 'Середня, свічок', min: 5, max: 300, step: 1, value: 60 }, { id: 'width', name: 'Наскільки незвично', min: 0.5, max: 4, step: 0.1, value: 2 }] },
+  { id: 'breakout', name: 'Прорив', idea: 'Купує на новому максимумі та продає на новому мінімумі.', params: [
+    { id: 'period', name: 'Максимум за, свічок', min: 5, max: 300, step: 1, value: 60 }, { id: 'stop', name: 'Мінімум за, свічок', min: 3, max: 300, step: 1, value: 30 }] },
 ];
 const W = 640;
 const H = 220;
@@ -30,34 +30,34 @@ const H = 220;
           <input #r type="range" [min]="p.min" [max]="p.max" [step]="p.step" [value]="values()[p.id]" (input)="set(p.id, +r.value)" (change)="test()" />
         </label>
       }
-      <label class="field">Одна свеча
-        <select #c (change)="step.set(+c.value); test()"><option value="60">1 минута</option><option value="300">5 минут</option><option value="10">10 секунд</option></select>
+      <label class="field">Одна свічка
+        <select #c (change)="step.set(+c.value); test()"><option value="60">1 хвилина</option><option value="300">5 хвилин</option><option value="10">10 секунд</option></select>
       </label>
-      <button type="submit" class="main" [disabled]="busy()">Проверить на прошлом</button>
+      <button type="submit" class="main" [disabled]="busy()">Перевірити на минулому</button>
     </form>
     <div class="result" [class.old]="busy()">
       @if (report(); as r) {
-        <svg preserveAspectRatio="xMinYMid meet" [attr.viewBox]="'0 0 ' + W + ' ' + H" role="img" [attr.aria-label]="'Робот ' + percent(r.profit) + ', просто держать ' + percent(r.hold_profit)" (pointermove)="hover($event)" (pointerleave)="at.set(null)">
+        <svg preserveAspectRatio="xMinYMid meet" [attr.viewBox]="'0 0 ' + W + ' ' + H" role="img" [attr.aria-label]="'Робот ' + percent(r.profit) + ', просто тримати ' + percent(r.hold_profit)" (pointermove)="hover($event)" (pointerleave)="at.set(null)">
           @for (t of plot()!.ticks; track t.y) { <line x1="0" [attr.x2]="W - 60" [attr.y1]="t.y" [attr.y2]="t.y" class="grid" /><text [attr.x]="W - 54" [attr.y]="t.y + 4">{{ t.name }}</text> }
           <path [attr.d]="plot()!.hold" class="hold" /><path [attr.d]="plot()!.robot" class="robot" />
           @if (at() !== null) { <line [attr.x1]="plot()!.x(at()!)" [attr.x2]="plot()!.x(at()!)" y1="0" [attr.y2]="H" class="cross" /> }
         </svg>
-        <p class="legend"><span><i class="robot"></i>Робот {{ percent(r.equity[at() ?? r.equity.length - 1]!) }}</span><span><i class="hold"></i>Купить и держать {{ percent(r.hold[at() ?? r.hold.length - 1]!) }}</span>
+        <p class="legend"><span><i class="robot"></i>Робот {{ percent(r.equity[at() ?? r.equity.length - 1]!) }}</span><span><i class="hold"></i>Купити й тримати {{ percent(r.hold[at() ?? r.hold.length - 1]!) }}</span>
           <span class="soft">{{ when(r.time[at() ?? r.time.length - 1]!) }}</span></p>
         <dl>
-          <div><dt>Самое большое падение</dt><dd>−{{ price(r.drawdown * 100) }} %</dd></div>
-          <div><dt>Сделок</dt><dd>{{ r.deals }}</dd></div>
-          <div><dt>Удачных</dt><dd>{{ r.wins === null ? '—' : r.wins + ' %' }}</dd></div>
-          <div><dt>Ушло на комиссии</dt><dd>{{ price(r.costs * 100) }} %</dd></div>
-          <div><dt>Первая половина</dt><dd>{{ percent(r.halves[0]) }}</dd></div>
-          <div><dt>Вторая половина</dt><dd>{{ percent(r.halves[1]) }}</dd></div>
+          <div><dt>Найбільше падіння</dt><dd>−{{ price(r.drawdown * 100) }} %</dd></div>
+          <div><dt>Угод</dt><dd>{{ r.deals }}</dd></div>
+          <div><dt>Вдалих</dt><dd>{{ r.wins === null ? '—' : r.wins + ' %' }}</dd></div>
+          <div><dt>Пішло на комісії</dt><dd>{{ price(r.costs * 100) }} %</dd></div>
+          <div><dt>Перша половина</dt><dd>{{ percent(r.halves[0]) }}</dd></div>
+          <div><dt>Друга половина</dt><dd>{{ percent(r.halves[1]) }}</dd></div>
         </dl>
-        <p class="soft">Если половины сильно отличаются, правило, скорее всего, просто угадало. Прошлое не обещает будущего.</p>
+        <p class="soft">Якщо половини дуже різняться, правило, найімовірніше, просто вгадало. Минуле не обіцяє майбутнього.</p>
         <p class="hire">
-          @if (x.account()?.robot) { Робот торгует на вашем счёте. <button type="button" class="main" (click)="dismiss()" [disabled]="busy()">Остановить</button> }
-          @else { <button type="button" class="main" (click)="hire()" [disabled]="busy()">Доверить роботу 100 000 ₴</button> }
+          @if (x.account()?.robot) { Робот торгує на вашому рахунку. <button type="button" class="main" (click)="dismiss()" [disabled]="busy()">Зупинити</button> }
+          @else { <button type="button" class="main" (click)="hire()" [disabled]="busy()">Довірити роботові 100 000 ₴</button> }
         </p>
-      } @else { <p class="soft empty">{{ busy() ? 'Считаем…' : 'Выберите правило, и мы покажем, сколько оно заработало бы за последние два дня.' }}</p> }
+      } @else { <p class="soft empty">{{ busy() ? 'Рахуємо…' : 'Виберіть правило, і ми покажемо, скільки воно заробило б за останні два дні.' }}</p> }
       @if (error()) { <p class="down" role="alert">{{ error() }}</p> }
     </div>
   `,
@@ -101,7 +101,7 @@ export class Lab {
   protected error = signal('');
   protected report = signal<Report | null>(null);
   protected at = signal<number | null>(null);
-  private date = new Intl.DateTimeFormat('ru', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+  private date = new Intl.DateTimeFormat('uk', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
   protected when = (t: number) => this.date.format(t);
 
   protected plot = computed(() => {
@@ -146,7 +146,7 @@ export class Lab {
     try {
       await action();
     } catch (e) {
-      this.error.set(e instanceof HttpErrorResponse && e.status === 409 ? 'Сейчас не получится: роботов слишком много или истории пока мало.' : 'Не получилось. Попробуйте ещё раз.');
+      this.error.set(e instanceof HttpErrorResponse && e.status === 409 ? 'Зараз не вийде: роботів забагато або історії поки мало.' : 'Не вийшло. Спробуйте ще раз.');
     } finally {
       this.busy.set(false);
     }

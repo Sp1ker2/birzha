@@ -3,44 +3,44 @@ import { Exchange } from './exchange';
 import { count, percent, price, signed, time } from './format';
 import { save, table } from './table';
 
-const kinds: Record<string, string> = { limit: 'своя цена', post_only: 'только ждать', stop: 'при цене' };
+const kinds: Record<string, string> = { limit: 'своя ціна', post_only: 'лише чекати', stop: 'за ціною' };
 
 @Component({
   selector: 'app-orders',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section>
-      <h3>Акции</h3>
+      <h3>Акції</h3>
       <table>
-        <thead><tr><th>Компания</th><th>Штук</th><th>Купили по</th><th>Сейчас</th><th>Результат</th></tr></thead>
+        <thead><tr><th>Компанія</th><th>Штук</th><th>Купили по</th><th>Зараз</th><th>Результат</th></tr></thead>
         <tbody>
           @for (p of positions(); track p.symbol) {
             <tr><td><button type="button" class="link" (click)="x.watch(p.symbol)">{{ p.name }}</button></td><td>{{ count(p.qty) }}</td><td>{{ price(p.paid) }}</td><td>{{ price(p.last) }}</td>
               <td [class]="p.profit >= 0 ? 'up' : 'down'">{{ signed(p.profit) }} ({{ percent(p.part) }})</td></tr>
-          } @empty { <tr><td colspan="5" class="soft">Пока ничего нет. Начните с кнопки «Купить».</td></tr> }
+          } @empty { <tr><td colspan="5" class="soft">Поки нічого немає. Почніть із кнопки «Купити».</td></tr> }
         </tbody>
       </table>
     </section>
     <section>
-      <h3>Заявки @if (x.account()?.orders?.length) { <button type="button" class="link" (click)="x.cancel('all')">отменить все</button> }</h3>
+      <h3>Заявки @if (x.account()?.orders?.length) { <button type="button" class="link" (click)="x.cancel('all')">скасувати всі</button> }</h3>
       <table>
-        <thead><tr><th>Заявка</th><th>Цена</th><th>Осталось</th><th><span class="soft">Отмена</span></th></tr></thead>
+        <thead><tr><th>Заявка</th><th>Ціна</th><th>Залишилося</th><th><span class="soft">Скасування</span></th></tr></thead>
         <tbody>
           @for (o of x.account()?.orders ?? []; track o.id) {
-            <tr><td><span [class]="o.side === 'buy' ? 'up' : 'down'">{{ o.side === 'buy' ? 'Купить' : 'Продать' }}</span> {{ names()[o.market] }}, {{ kinds[o.kind] }}</td><td>{{ price(o.trigger ?? o.price) }}</td>
-              <td>{{ count(o.left) }} из {{ count(o.qty) }}</td><td><button type="button" class="link" [attr.aria-label]="'Отменить заявку ' + o.id" (click)="x.cancel([o.id])">отменить</button></td></tr>
-          } @empty { <tr><td colspan="4" class="soft">Открытых заявок нет.</td></tr> }
+            <tr><td><span [class]="o.side === 'buy' ? 'up' : 'down'">{{ o.side === 'buy' ? 'Купити' : 'Продати' }}</span> {{ names()[o.market] }}, {{ kinds[o.kind] }}</td><td>{{ price(o.trigger ?? o.price) }}</td>
+              <td>{{ count(o.left) }} із {{ count(o.qty) }}</td><td><button type="button" class="link" [attr.aria-label]="'Скасувати заявку ' + o.id" (click)="x.cancel([o.id])">скасувати</button></td></tr>
+          } @empty { <tr><td colspan="4" class="soft">Відкритих заявок немає.</td></tr> }
         </tbody>
       </table>
     </section>
     <section>
-      <h3>Ваши сделки @if (x.account()?.fills?.length) { <button type="button" class="link" (click)="take()">скачать для Excel</button> }</h3>
+      <h3>Ваші угоди @if (x.account()?.fills?.length) { <button type="button" class="link" (click)="take()">завантажити для Excel</button> }</h3>
       <table>
-        <thead><tr><th>Время</th><th>Сделка</th><th>Цена</th><th>Комиссия</th></tr></thead>
+        <thead><tr><th>Час</th><th>Угода</th><th>Ціна</th><th>Комісія</th></tr></thead>
         <tbody>
           @for (f of x.account()?.fills ?? []; track $index) {
             <tr><td class="soft">{{ time(f.time) }}</td><td><span [class]="f.side === 'buy' ? 'up' : 'down'">{{ f.side === 'buy' ? 'Куплено' : 'Продано' }}</span> {{ count(f.qty) }} {{ names()[f.market] }}</td><td>{{ price(f.price) }}</td><td>{{ price(f.fee) }}</td></tr>
-          } @empty { <tr><td colspan="4" class="soft">Сделок ещё не было.</td></tr> }
+          } @empty { <tr><td colspan="4" class="soft">Угод ще не було.</td></tr> }
         </tbody>
       </table>
     </section>

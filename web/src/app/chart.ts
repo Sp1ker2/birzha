@@ -6,21 +6,21 @@ import { color, dark } from './theme';
 import type { Candle } from './types';
 
 const AXIS = 74;
-const STEPS = [[10, '10 с'], [60, '1 мин'], [300, '5 мин'], [3600, '1 час']] as const;
+const STEPS = [[10, '10 с'], [60, '1 хв'], [300, '5 хв'], [3600, '1 год']] as const;
 
 @Component({
   selector: 'app-chart',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="bar">
-      <div class="seg" role="group" aria-label="Одна свеча">
+      <div class="seg" role="group" aria-label="Одна свічка">
         @for (s of steps; track s[0]) {
           <button type="button" [attr.aria-pressed]="step() === s[0]" (click)="step.set(s[0])">{{ s[1] }}</button>
         }
       </div>
       <p class="soft">{{ caption() }}</p>
     </div>
-    <canvas #canvas tabindex="0" role="img" [attr.aria-label]="'График цены. ' + caption()" (keydown)="key($event)"></canvas>
+    <canvas #canvas tabindex="0" role="img" [attr.aria-label]="'Графік ціни. ' + caption()" (keydown)="key($event)"></canvas>
   `,
   styles: `
     :host { display: flex; flex-direction: column; }
@@ -166,7 +166,7 @@ export class Chart {
     g.textBaseline = 'middle';
     if (!this.list.length) {
       g.fillStyle = soft;
-      g.fillText(this.loading ? 'Загружаем график…' : 'Сделок ещё не было', 16, h / 2);
+      g.fillText(this.loading ? 'Завантажуємо графік…' : 'Угод ще не було', 16, h / 2);
       return;
     }
     const right = w - AXIS;
@@ -207,7 +207,7 @@ export class Chart {
     }
     const step = this.step() * 1000;
     const every = [1, 2, 3, 5, 6, 10, 12, 15, 30, 60, 120, 240].find((n) => n * this.width > 84) ?? 480;
-    const label = new Intl.DateTimeFormat('ru', this.step() === 3600 ? { day: 'numeric', month: 'short', hour: '2-digit' } : { hour: '2-digit', minute: '2-digit', ...(this.step() === 10 && { second: '2-digit' }) });
+    const label = new Intl.DateTimeFormat('uk', this.step() === 3600 ? { day: 'numeric', month: 'short', hour: '2-digit' } : { hour: '2-digit', minute: '2-digit', ...(this.step() === 10 && { second: '2-digit' }) });
     g.textAlign = 'center';
     const zone = new Date().getTimezoneOffset() * 60_000;
     shown.forEach((c, i) => {
@@ -288,8 +288,8 @@ export class Chart {
       line(g, x, 0, x, bottom);
       if (py < floor) mark(low + ((floor - py) / (floor - top)) * (high - low), soft, sheet, []);
     }
-    const when = new Intl.DateTimeFormat('ru', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', second: '2-digit' }).format(look.t);
-    this.caption.set(`${when}: открытие ${price(look.o)}, максимум ${price(look.h)}, минимум ${price(look.l)}, закрытие ${price(look.c)}, объём ${count(look.v)}`);
+    const when = new Intl.DateTimeFormat('uk', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', second: '2-digit' }).format(look.t);
+    this.caption.set(`${when}: відкриття ${price(look.o)}, максимум ${price(look.h)}, мінімум ${price(look.l)}, закриття ${price(look.c)}, обсяг ${count(look.v)}`);
   }
 }
 

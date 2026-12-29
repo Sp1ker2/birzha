@@ -5,7 +5,7 @@ import { dark, toggleTheme } from './theme';
 @Component({
   selector: 'app-flap-switch',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `<button type="button" role="switch" aria-label="Тёмная тема" title="Тёмная тема" [attr.aria-checked]="dark()" (click)="toggle()">
+  template: `<button type="button" role="switch" aria-label="Темна тема" title="Темна тема" [attr.aria-checked]="dark()" (click)="toggle()">
     <span class="leaf" aria-hidden="true">
       <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5" /><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M18.4 5.6l-1.8 1.8M7.4 16.6l-1.8 1.8" /></svg>
       <svg viewBox="0 0 24 24" class="back"><path class="full" d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z" /></svg>
