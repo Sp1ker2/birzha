@@ -334,60 +334,24 @@ func (a *api) live(w http.ResponseWriter, r *http.Request) {
 	}
 	defer conn.CloseNow()
 	conn.SetReadLimit(1 << 10)
-	ctx, cancel := context.WithCancel(r.Context())
-	defer cancel()
-
-	v := &viewer{market: r.URL.Query().Get("market"), account: id, out: make(chan []byte, 64)}
-	if a.desk.View(ctx, func(s *market.State) { a.desk.hub.join(v, s) }) != nil {
-		conn.Close(websocket.StatusTryAgainLater, "stopping")
-		return
-	}
-	defer func() {
-		_ = a.desk.View(context.Background(), func(*market.State) { a.desk.hub.leave(v) })
-	}()
-	go func() {
-		defer cancel()
-		for {
-			// The only thing a viewer says is which market to show.
+	ctx := r.Context()
+	code, reason := a.desk.Follow(ctx, id, r.URL.Query().Get("market"), Pipe{
+		Read: func() ([]byte, error) {
 			_, data, err := conn.Read(ctx)
-			if err != nil {
-				return
-			}
-			var m struct {
-				Market string `json:"market"`
-			}
-			if json.Unmarshal(data, &m) != nil || a.desk.View(ctx, func(s *market.State) { a.desk.hub.watch(v, m.Market, s) }) != nil {
-				return
-			}
-		}
-	}()
-	ping := time.NewTicker(20 * time.Second)
-	defer ping.Stop()
-	for {
-		select {
-		case data, ok := <-v.out:
-			if !ok {
-				conn.Close(websocket.StatusTryAgainLater, "too slow")
-				return
-			}
+			return data, err
+		},
+		Write: func(data []byte) error {
 			limited, done := context.WithTimeout(ctx, 10*time.Second)
-			err := conn.Write(limited, websocket.MessageText, data)
-			done()
-			if err != nil {
-				return
-			}
-		case <-ping.C:
+			defer done()
+			return conn.Write(limited, websocket.MessageText, data)
+		},
+		Ping: func() error {
 			limited, done := context.WithTimeout(ctx, 10*time.Second)
-			err := conn.Ping(limited)
-			done()
-			if err != nil {
-				return
-			}
-		case <-a.desk.stopped:
-			conn.Close(websocket.StatusGoingAway, "stopping")
-			return
-		case <-ctx.Done():
-			return
-		}
+			defer done()
+			return conn.Ping(limited)
+		},
+	})
+	if code != 0 {
+		conn.Close(code, reason)
 	}
 }

@@ -33,7 +33,6 @@ type Desk struct {
 	requests chan request
 	hub      *hub
 	stopped  chan struct{}
-	err      error
 }
 
 func NewDesk() *Desk {
@@ -73,21 +72,31 @@ func (d *Desk) View(ctx context.Context, view func(*market.State)) error {
 // Run works until ctx is cancelled. An error of the disk stops the exchange:
 // it is better to be closed than to forget a deal.
 func (d *Desk) Run(ctx context.Context, dir string) error {
-	d.err = d.run(ctx, dir)
-	close(d.stopped)
-	return d.err
-}
-
-func (d *Desk) run(ctx context.Context, dir string) error {
 	started := time.Now()
 	j, s, err := journal.Open(dir)
-	if err != nil {
-		return err
+	if err == nil {
+		err = s.Audit()
 	}
-	if err := s.Audit(); err != nil {
+	if err != nil {
+		close(d.stopped)
 		return err
 	}
 	slog.Info("state is ready", "commands", s.Seq, "took", time.Since(started).Round(time.Millisecond).String())
+	return d.RunOn(ctx, s, j)
+}
+
+// Log keeps commands. The server has a journal on the disk; the browser
+// version has no disk and keeps nothing.
+type Log interface {
+	Append(market.Command) error
+	Sync() error
+	Rotate(*market.State) error
+	Close() error
+}
+
+// RunOn is Run with a ready state and any log.
+func (d *Desk) RunOn(ctx context.Context, s *market.State, j Log) error {
+	defer close(d.stopped)
 	rotated := s.Seq
 	tick := time.NewTicker(flush)
 	defer tick.Stop()
