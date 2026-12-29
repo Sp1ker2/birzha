@@ -1,5 +1,5 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { computed, inject, Injectable, signal } from '@angular/core';
+import { computed, inject, Injectable, InjectionToken, signal } from '@angular/core';
 import { firstValueFrom, Subject } from 'rxjs';
 import { Book, type BookMessage } from './book-state';
 import type { Account, Candle, Leader, Listing, NewOrder, News, Plan, Proof, Quote, Report, Result, Trade } from './types';
@@ -14,10 +14,25 @@ const refusals: Record<string, string> = {
   price_too_far: 'Цена слишком далеко от рыночной.', no_order: 'Этой заявки уже нет.',
 };
 
+/** Hears the live messages of a market and says what to show instead. */
+export type Live = (market: string, hear: (text: string) => void, ended: () => void) => (text: string) => void;
+/** The browser version has another one, inside the page. */
+export const LIVE = new InjectionToken<Live>('live', {
+  factory: () => (market, hear, ended) => {
+    const socket = new WebSocket(`${location.origin.replace('http', 'ws')}/api/live?market=${market}`);
+    socket.onmessage = (e) => hear(e.data);
+    socket.onclose = ended;
+    return (text) => {
+      if (socket.readyState === WebSocket.OPEN) socket.send(text);
+    };
+  },
+});
+
 /** Everything the pages know about the exchange. */
 @Injectable({ providedIn: 'root' })
 export class Exchange {
   private http = inject(HttpClient);
+  private open = inject(LIVE);
   readonly listings = signal<Listing[]>([]);
   readonly quotes = signal<Record<string, Quote>>({});
   readonly account = signal<Account | null>(null);
@@ -42,7 +57,7 @@ export class Exchange {
   });
 
   private book = new Book();
-  private socket?: WebSocket;
+  private say?: (text: string) => void;
   private retries = 0;
   private hidden = 0;
 
@@ -67,13 +82,10 @@ export class Exchange {
   }
 
   private connect() {
-    const socket = new WebSocket(`${location.origin.replace('http', 'ws')}/api/live?market=${this.market()}`);
-    this.socket = socket;
-    socket.onmessage = (e) => this.receive(JSON.parse(e.data));
-    socket.onclose = () => {
+    this.say = this.open(this.market(), (text) => this.receive(JSON.parse(text)), () => {
       this.online.set(false);
       setTimeout(() => this.connect(), Math.min(10_000, 400 * 2 ** this.retries++) * (0.5 + Math.random() / 2));
-    };
+    });
   }
 
   private receive(m: BookMessage | { t: 'quotes'; quotes: Quote[] } | { t: 'account'; account: Account }) {
@@ -84,7 +96,7 @@ export class Exchange {
       this.retries = 0;
     }
     if (!this.book.apply(m)) {
-      if (++this.hidden < 5) this.socket!.send(JSON.stringify({ market: this.market() }));
+      if (++this.hidden < 5) this.say?.(JSON.stringify({ market: this.market() }));
       return;
     }
     this.hidden = 0;
@@ -105,7 +117,7 @@ export class Exchange {
     this.asks.set([]);
     this.picked.set(null);
     history.replaceState(null, '', `?market=${symbol}`);
-    if (this.socket?.readyState === WebSocket.OPEN) this.socket.send(JSON.stringify({ market: symbol }));
+    this.say?.(JSON.stringify({ market: symbol }));
   }
 
   /** Sends an order and says what became of it. */
