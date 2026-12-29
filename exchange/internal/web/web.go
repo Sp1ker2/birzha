@@ -8,6 +8,7 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"strings"
 	"time"
 )
 
@@ -34,7 +35,7 @@ func (h Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		var e *Error
 		if !errors.As(err, &e) {
 			if r.Context().Err() == nil {
-				slog.Error("request failed", "method", r.Method, "route", r.Pattern, "err", err)
+				slog.Error("request failed", "method", oneLine(r.Method), "route", r.Pattern, "err", oneLine(err.Error()))
 			}
 			e = Fail(http.StatusInternalServerError, "internal", "internal error")
 		}
@@ -43,6 +44,12 @@ func (h Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	w.WriteHeader(status)
 	_ = json.NewEncoder(w).Encode(body)
+}
+
+// oneLine keeps what a client has sent from looking like another record of the
+// log, whatever format the log has.
+func oneLine(s string) string {
+	return strings.ReplaceAll(strings.ReplaceAll(s, "\n", " "), "\r", " ")
 }
 
 // Read decodes a JSON body strictly.
