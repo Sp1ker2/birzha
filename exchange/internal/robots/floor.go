@@ -46,9 +46,20 @@ func New(d *server.Desk, exchange http.Handler, internalKey string) *Floor {
 
 // Open draws the past of the markets that have not traded yet.
 func (f *Floor) Open(ctx context.Context) error {
+	fresh := map[string]bool{}
+	if err := f.desk.View(ctx, func(s *market.State) {
+		for _, b := range s.Markets() {
+			fresh[b.Symbol] = len(b.Candles(60)) == 0
+		}
+	}); err != nil {
+		return err
+	}
 	for i, l := range market.Listings {
+		if !fresh[l.Symbol] {
+			continue
+		}
 		h := market.History{Market: l.Symbol, Candles: history(l.Start, l.Tick, time.Now().UnixMilli(), 6, uint64(i+1), float64(unit(l)*12))}
-		if _, err := f.desk.Do(ctx, market.Command{History: &h}); err != nil { // refused if traded
+		if _, err := f.desk.Do(ctx, market.Command{History: &h}); err != nil {
 			return err
 		}
 	}
