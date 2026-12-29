@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { Exchange } from './exchange';
 import { count, percent, price, signed, time } from './format';
+import { save, table } from './table';
 
 const kinds: Record<string, string> = { limit: 'своя цена', post_only: 'только ждать', stop: 'при цене' };
 
@@ -33,7 +34,7 @@ const kinds: Record<string, string> = { limit: 'своя цена', post_only: '
       </table>
     </section>
     <section>
-      <h3>Ваши сделки</h3>
+      <h3>Ваши сделки @if (x.account()?.fills?.length) { <button type="button" class="link" (click)="take()">скачать для Excel</button> }</h3>
       <table>
         <thead><tr><th>Время</th><th>Сделка</th><th>Цена</th><th>Комиссия</th></tr></thead>
         <tbody>
@@ -61,6 +62,9 @@ export class Orders {
   protected signed = signed;
   protected time = time;
   protected names = computed(() => Object.fromEntries(this.x.listings().map((l) => [l.symbol, l.name])));
+  protected take(): void {
+    save(table(this.x.account()!.fills, this.names()), 'birzha.csv');
+  }
   protected positions = computed(() =>
     Object.entries(this.x.account()?.shares ?? {}).filter(([, h]) => h.free + h.held > 0).map(([symbol, h]) => {
       const [qty, last] = [h.free + h.held, this.x.quotes()[symbol]?.last ?? 0];
