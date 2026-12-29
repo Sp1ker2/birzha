@@ -56,6 +56,48 @@
               "optimization": false,
               "extractLicenses": false,
               "sourceMap": true
+            },
+            "page": {
+              "browser": "src/page/main.ts",
+              "index": {
+                "input": "src/page/index.html",
+                "output": "index.html"
+              },
+              "tsConfig": "tsconfig.page.json",
+              "webWorkerTsConfig": "tsconfig.page.json",
+              "baseHref": "/birzha/",
+              "outputPath": "dist/page",
+              "assets": [
+                {
+                  "glob": "**/*",
+                  "input": "public"
+                },
+                {
+                  "glob": "exchange.bin",
+                  "input": "src/page/built"
+                }
+              ],
+              "budgets": [
+                {
+                  "type": "initial",
+                  "maximumWarning": "600kB",
+                  "maximumError": "1MB"
+                },
+                {
+                  "type": "anyComponentStyle",
+                  "maximumWarning": "4kB",
+                  "maximumError": "8kB"
+                }
+              ],
+              "outputHashing": "all",
+              "optimization": {
+                "scripts": true,
+                "styles": {
+                  "minify": true,
+                  "inlineCritical": false
+                },
+                "fonts": false
+              }
             }
           },
           "defaultConfiguration": "production"
