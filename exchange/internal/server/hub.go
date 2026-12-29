@@ -29,12 +29,12 @@ type bookMessage struct {
 }
 
 func (h *hub) join(v *viewer, s *market.State) {
+	h.viewers[v] = struct{}{}
 	h.watch(v, v.market, s)
 	v.send(encode(map[string]any{"t": "quotes", "quotes": quotes(s)}))
 	if a := s.Account(v.account); a != nil {
 		v.send(encode(map[string]any{"t": "account", "account": viewAccount(a)}))
 	}
-	h.viewers[v] = struct{}{}
 }
 
 // watch sends the whole book. What changed since the last publish is in it
@@ -42,7 +42,7 @@ func (h *hub) join(v *viewer, s *market.State) {
 // quantities, so this is harmless.
 func (h *hub) watch(v *viewer, symbol string, s *market.State) {
 	b := s.Board(symbol)
-	if b == nil {
+	if _, here := h.viewers[v]; b == nil || !here { // its request could come after it was sent away
 		return
 	}
 	v.market = symbol

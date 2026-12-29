@@ -181,3 +181,14 @@ func TestWhoMayDoWhat(t *testing.T) {
 		t.Error("requests from other sites must be refused", err)
 	}
 }
+
+func TestASlowViewerMayStillAsk(t *testing.T) {
+	h, s := newHub(), market.New()
+	v := &viewer{market: "SMVR", out: make(chan []byte)} // never reads
+	h.join(v, s)
+	h.publish(s, 5)
+	if len(h.viewers) != 0 {
+		t.Fatal("a slow viewer must be sent away")
+	}
+	h.watch(v, "RKTA", s) // must not write to its closed channel
+}
