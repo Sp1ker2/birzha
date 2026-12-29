@@ -1,4 +1,6 @@
+import json
 import random
+from pathlib import Path
 
 import httpx
 import numpy as np
@@ -10,6 +12,7 @@ from robots.hired import Agency, Job, decide
 from robots.traders import Informed, Maker, Seen
 from robots.world import Company, World, history
 
+SAME = Path(__file__).parents[2] / "exchange/internal/robots/testdata/lab.json"
 SMVR = Listing("SMVR", "Самовар", 18420, 5)
 
 
@@ -44,6 +47,17 @@ def test_backtest_counts_like_a_person_with_a_calculator():
     paid = 1 - lab.FEE - lab.SPREAD
     assert result["profit"] == round((130 / 120 * paid - 1) * 100, 2)
     assert result["hold_profit"] == 30
+
+
+def test_the_browser_version_has_the_same_laboratory():
+    """The Go copy of the laboratory is checked against the same file. To make it
+    again after a change of the rules, run this file as a script."""
+    saved = json.loads(SAME.read_text())
+    for case in saved["cases"]:
+        again = lab.backtest(case["strategy"], case["params"], candles(saved["closes"], saved["opens"]))
+        assert again.pop("trades") == case["report"].pop("trades")
+        for key, value in case["report"].items():
+            assert again[key] == pytest.approx(value, abs=0.0011), key
 
 
 def test_trading_noise_only_costs_money():
@@ -142,3 +156,13 @@ async def test_agency_keeps_its_word_after_a_refusal(tmp_path):
         await agency.work(j, Trader(http, j.key))
         assert j.shares == 9
         assert (tmp_path / "jobs.json").stat().st_mode & 0o77 == 0
+
+
+if __name__ == "__main__":
+    dice = np.random.default_rng(8)
+    path = [int(p) for p in 18_420 * np.exp(np.cumsum(dice.normal(0, 0.002, 901)))]
+    data = {"opens": [p + int(dice.integers(-9, 9)) for p in path[:-1]], "closes": path[1:], "cases": []}
+    for strategy, params in [*PARAMS.items(), ("breakout", {"period": 300, "stop": 300})]:
+        report = lab.backtest(strategy, params, candles(data["closes"], data["opens"]))
+        data["cases"].append({"strategy": strategy, "params": params, "report": report})
+    SAME.write_text(json.dumps(data, separators=(",", ":")) + "\n")
