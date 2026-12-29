@@ -2,6 +2,7 @@
 package web
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -68,4 +69,54 @@ func Serve(ctx context.Context, addr string, h http.Handler) error {
 	stop, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	return srv.Shutdown(stop)
+}
+
+// Memory is a response that stays here: for requests made without a network.
+type Memory struct {
+	Status int
+	Body   bytes.Buffer
+	header http.Header
+}
+
+func (m *Memory) Header() http.Header {
+	if m.header == nil {
+		m.header = http.Header{}
+	}
+	return m.header
+}
+
+func (m *Memory) WriteHeader(status int) {
+	if m.Status == 0 {
+		m.Status = status
+	}
+}
+
+func (m *Memory) Write(data []byte) (int, error) {
+	m.WriteHeader(http.StatusOK)
+	return m.Body.Write(data)
+}
+
+// Call asks a handler that lives in the same program. Out is filled when the
+// answer is good.
+func Call(ctx context.Context, h http.Handler, method, path string, headers map[string]string, body, out any) (int, error) {
+	data, err := json.Marshal(body)
+	if err != nil {
+		return 0, err
+	}
+	r, err := http.NewRequestWithContext(ctx, method, path, bytes.NewReader(data))
+	if err != nil {
+		return 0, err
+	}
+	for k, v := range headers {
+		r.Header.Set(k, v)
+	}
+	m := &Memory{}
+	h.ServeHTTP(m, r)
+	if err := ctx.Err(); err != nil {
+		return 0, err
+	}
+	if m.Status < 300 && out != nil {
+		err = json.Unmarshal(m.Body.Bytes(), out)
+	}
+	return m.Status, err
 }

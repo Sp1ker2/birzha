@@ -85,14 +85,21 @@ func (d *Desk) Run(ctx context.Context, dir string) error {
 	return d.RunOn(ctx, s, j)
 }
 
-// Log keeps commands. The server has a journal on the disk; the browser
-// version has no disk and keeps nothing.
+// Log keeps commands. The server has a journal on the disk.
 type Log interface {
 	Append(market.Command) error
 	Sync() error
 	Rotate(*market.State) error
 	Close() error
 }
+
+// NoLog forgets everything: for the browser version, which has no disk.
+type NoLog struct{}
+
+func (NoLog) Append(market.Command) error { return nil }
+func (NoLog) Sync() error                 { return nil }
+func (NoLog) Rotate(*market.State) error  { return nil }
+func (NoLog) Close() error                { return nil }
 
 // RunOn is Run with a ready state and any log.
 func (d *Desk) RunOn(ctx context.Context, s *market.State, j Log) error {
