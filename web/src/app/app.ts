@@ -80,7 +80,7 @@ import { Ticket } from './ticket';
     nav button:hover { background: var(--sheet); }
     nav button[aria-pressed='true'] { background: var(--sheet); border-color: var(--ink); }
     .tick { animation: tick .7s ease-out; }
-    @keyframes tick { from { background: var(--ink); color: var(--paper); box-shadow: 0 0 0 3px var(--ink); } }
+    @keyframes tick { from { background: color-mix(in srgb, var(--ink) 24%, transparent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ink) 24%, transparent); } }
     .sheet { animation: rise .6s cubic-bezier(.2, .8, .3, 1) backwards; }
     app-book.sheet { animation-delay: .08s; } aside .sheet { animation-delay: .16s; } .more { animation-delay: .24s; }
     @keyframes rise { from { opacity: 0; transform: translateY(26px); } }
