@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, ElementRef, inject, signal } from '@angular/core';
 import { Exchange } from './exchange';
 import { count, price, time } from './format';
 import type { Level } from './types';
@@ -43,7 +43,7 @@ import type { Level } from './types';
     .rows { flex: 1 1 0; min-height: 0; overflow: hidden; display: flex; flex-direction: column; }
     .asks { flex-direction: column-reverse; --tint: var(--sell-tint); --text: var(--sell-text); }
     .bids { --tint: var(--buy-tint); --text: var(--buy-text); }
-    .rows button { position: relative; flex: none; display: flex; justify-content: space-between; height: 23px; align-items: center; padding: 0 14px; font-size: 14px; }
+    .rows button { position: relative; flex: none; display: flex; justify-content: space-between; height: 24px; align-items: center; padding: 0 14px; font-size: 14px; }
     .rows button::before { content: ''; position: absolute; inset: 1px 0 1px auto; width: 100%; background: var(--tint); transform: scaleX(calc(var(--part) / 100%)); transform-origin: right; transition: transform .15s; }
     .rows button:hover { box-shadow: inset 0 0 0 1px var(--ink); }
     b, .rows span { position: relative; }
@@ -61,12 +61,23 @@ export class BookView {
   protected price = price;
   protected count = count;
   protected time = time;
+  /** Rows that are not seen must not take the focus of the keyboard. */
+  private fit = signal(Infinity);
+  constructor() {
+    const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+    const watch = new ResizeObserver(() => {
+      const rows = host.querySelector('.rows');
+      if (rows) this.fit.set(Math.max(1, Math.floor(rows.clientHeight / 24)));
+    });
+    watch.observe(host);
+    inject(DestroyRef).onDestroy(() => watch.disconnect());
+  }
   /** Bars show how much stands up to this price, not only at it. */
   private most = computed(() => Math.max(sum(this.x.bids()), sum(this.x.asks()), 1));
   private own = computed(() => new Set((this.x.account()?.orders ?? []).filter((o) => o.market === this.x.market() && !o.trigger).map((o) => `${o.side}${o.price}`)));
   private rows(levels: Level[], side: string) {
     let total = 0;
-    return levels.map(([p, qty]) => ({ price: p, qty, part: ((total += qty) / this.most()) * 100, own: this.own().has(side + p) }));
+    return levels.map(([p, qty]) => ({ price: p, qty, part: ((total += qty) / this.most()) * 100, own: this.own().has(side + p) })).slice(0, this.fit());
   }
   protected bids = computed(() => this.rows(this.x.bids(), 'buy'));
   protected asks = computed(() => this.rows(this.x.asks(), 'sell'));
