@@ -126,9 +126,9 @@ def team(listing: Listing) -> dict[str, Robot]:
     size, m, n = unit(listing), listing.symbol, listing.name
     return {
         f"Маклер {n}": Maker(m, home=size * 1000, size=size * 4),
-        f"Меняла {n}": Maker(m, home=size * 1000, size=size * 7, width=0.0011, pause=1.3),
-        f"Толпа {n}": Crowd(m, size),
+        f"Міняйло {n}": Maker(m, home=size * 1000, size=size * 7, width=0.0011, pause=1.3),
+        f"Юрба {n}": Crowd(m, size),
         f"Базар {n}": Crowd(m, size * 2, pause=2.1),
-        f"Догоняла {n}": Follower(m, size),
-        f"Знайка {n}": Informed(m, size * 3),
+        f"Доганяйло {n}": Follower(m, size),
+        f"Знайко {n}": Informed(m, size * 3),
     }

@@ -161,7 +161,7 @@ func TestWhoMayDoWhat(t *testing.T) {
 	if code := helper.call("POST", "/api/orders", map[string]any{"place": []any{order("buy", "limit", 18000, 1)}}, nil); code != 200 {
 		t.Error("the robot must be able to trade", code)
 	}
-	if helper.call("PUT", "/api/name", map[string]string{"name": "Чужой"}, nil) != 400 || helper.call("POST", "/api/key", nil, nil) != 403 {
+	if helper.call("PUT", "/api/name", map[string]string{"name": "Чужий"}, nil) != 400 || helper.call("POST", "/api/key", nil, nil) != 403 {
 		t.Error("the robot must not be able to do anything else")
 	}
 	person.call("DELETE", "/api/key", nil, nil)

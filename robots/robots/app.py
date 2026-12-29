@@ -132,7 +132,7 @@ async def lifespan(_: FastAPI):
     await floor.http.aclose()
 
 
-app = FastAPI(title="Роботы Биржи", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
+app = FastAPI(title="Роботи Біржі", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
 
 
 @app.get("/healthz")

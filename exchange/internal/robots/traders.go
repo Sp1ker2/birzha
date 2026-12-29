@@ -151,10 +151,10 @@ func team(l market.Listing) []robot {
 	u, n := unit(l), l.Name
 	return []robot{
 		{"Маклер " + n, u * 1000, 0.8, true, maker(u*1000, u*4, 0.0006)},
-		{"Меняла " + n, u * 1000, 1.3, true, maker(u*1000, u*7, 0.0011)},
-		{"Толпа " + n, u * 400, 1.3, false, crowd(u)},
+		{"Міняйло " + n, u * 1000, 1.3, true, maker(u*1000, u*7, 0.0011)},
+		{"Юрба " + n, u * 400, 1.3, false, crowd(u)},
 		{"Базар " + n, u * 2 * 400, 2.1, false, crowd(u * 2)},
-		{"Догоняла " + n, u * 400, 3, false, follower(u)},
-		{"Знайка " + n, u * 3 * 400, 1, false, informed(u * 3)},
+		{"Доганяйло " + n, u * 400, 3, false, follower(u)},
+		{"Знайко " + n, u * 3 * 400, 1, false, informed(u * 3)},
 	}
 }

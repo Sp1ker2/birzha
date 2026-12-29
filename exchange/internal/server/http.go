@@ -86,8 +86,8 @@ func (a *api) who(r *http.Request) (id int64, robot bool, err error) {
 	return id, robot, err
 }
 
-var names = []string{"Осторожный", "Быстрый", "Хитрый", "Спокойный", "Упрямый", "Весёлый", "Мудрый", "Смелый"}
-var beasts = []string{"барсук", "филин", "хомяк", "бобр", "лис", "енот", "кит", "зубр"}
+var names = []string{"Обережний", "Швидкий", "Хитрий", "Спокійний", "Упертий", "Веселий", "Мудрий", "Сміливий"}
+var beasts = []string{"борсук", "пугач", "хом’як", "бобер", "лис", "єнот", "кит", "зубр"}
 
 func (a *api) session(w http.ResponseWriter, r *http.Request) {
 	web.Handler(func(r *http.Request) (int, any, error) {

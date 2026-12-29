@@ -13,7 +13,7 @@ from robots.traders import Informed, Maker, Seen
 from robots.world import Company, World, history
 
 SAME = Path(__file__).parents[2] / "exchange/internal/robots/testdata/lab.json"
-SMVR = Listing("SMVR", "Самовар", 18420, 5)
+SMVR = Listing("SMVR", "Смачновар", 18420, 5)
 
 
 def candles(closes, opens=None):
