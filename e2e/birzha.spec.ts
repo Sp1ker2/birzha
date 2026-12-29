@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises'
 import { expect, test, type Page } from '@playwright/test'
 
 const ticket = (page: Page) => page.locator('app-ticket')
@@ -40,6 +41,20 @@ test('an order waits in the book and is cancelled', async ({ page }) => {
   await page.getByRole('button', { name: /Отменить заявку/ }).click()
   await expect(page.getByText('Открытых заявок нет')).toBeVisible()
   await expect(ticket(page).getByText('1 000 000,00 ₽')).toBeVisible()
+})
+
+test('own trades are saved as a table, and its sum is right', async ({ page }) => {
+  await open(page)
+  await expect(page.getByRole('button', { name: 'скачать для Excel' })).toHaveCount(0)
+  await ticket(page).locator('[name=qty]').fill('70')
+  await ticket(page).locator('.send').click()
+  await expect(said(page)).toContainText('Куплено 70 по')
+  const saved = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'скачать для Excel' }).click()
+  const rows = (await readFile(await (await saved).path(), 'utf8')).trim().split('\r\n').slice(1).map((r) => r.split(';'))
+  expect(rows.reduce((n, r) => n + Number(r[3]), 0)).toBe(70)
+  const { cash, held } = await (await page.request.get('/api/account')).json()
+  expect(rows.reduce((n, r) => n + Math.round(Number(r[6]!.replace(',', '.')) * 100), 0)).toBe(cash + held - 100_000_000)
 })
 
 test('a lost answer: the order is sent again and is not done twice', async ({ page }) => {
