@@ -127,6 +127,13 @@ import { Ticket } from './ticket';
       app-news { max-height: 340px; }
       .more > .seg button { padding: 7px 8px; font-size: 14px; }
     }
+    @media (max-width: 370px) {
+      h1 { font-size: 23px; }
+      header { gap: 8px 10px; }
+      .me strong { font-size: 16px; }
+      .more > .seg { max-width: calc(100% - 16px); margin: 12px 8px 0; }
+      .more > .seg button { padding: 7px 6px; font-size: 13px; }
+    }
   `,
 })
 export class App {

@@ -52,3 +52,4 @@ table { width: 100%; border-collapse: collapse; }
 th { position: sticky; top: 0; background: var(--sheet); font-weight: 400; color: var(--soft); font-size: 13px; text-align: right; padding: 6px 8px; }
 td { text-align: right; padding: 6px 8px; border-top: 1px solid var(--rule); white-space: nowrap; }
 th:first-child, td:first-child { text-align: left; }
+@media (max-width: 370px) { th, td { padding: 6px 4px; } }

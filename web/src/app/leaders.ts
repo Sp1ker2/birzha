@@ -27,7 +27,7 @@ import type { Leader, Proof } from './types';
           <dt>Сейчас на счетах</dt><dd>{{ money(p.cash) }}</dd>
           <dt>Комиссии биржи</dt><dd>{{ money(p.fees) }}</dd>
           <dt class="sum">Разница</dt><dd class="sum">{{ money(p.granted - p.cash - p.fees) }}</dd>
-          <dt>Команд в журнале</dt><dd>{{ count(p.commands) }}</dd>
+          <dt>Команд выполнено</dt><dd>{{ count(p.commands) }}</dd>
           <dt>Сделок</dt><dd>{{ count(p.trades) }}</dd>
         </dl>
       </section>
