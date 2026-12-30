@@ -34,6 +34,14 @@ docker compose up -d --build --wait
 
 Сайт відкриється на http://localhost:8105. Перевірка на втрату угод: `./crash.sh`.
 
+## API
+
+Усе, що вміє сайт, доступне й вашій програмі: ціни, стакан наживо через WebSocket, заявки, свій робот.
+
+- [Документація](https://sp1ker2.github.io/birzha/docs/) з прикладами на curl, JavaScript і Python.
+- [openapi.json](web/public/docs/openapi.json): опис для програм, OpenAPI 3.1.
+- У запущеній системі та сама сторінка (http://localhost:8105/docs/) видає ключ і надсилає запити просто з браузера.
+
 ## З чого зроблено
 
 Біржа: Go. Роботи й перевірка правил: Python. Сайт: Angular. У браузері працює WebAssembly.
