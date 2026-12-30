@@ -1,0 +1,2398 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "API Біржа",
+    "version": "1.0.0",
+    "description": "Усе, що вміє сайт, доступне й вашій програмі: ціни, стакан наживо, заявки, свій робот. Гроші й компанії вигадані, тож помилятися не страшно.\n\nГроші в копійках: 18420 це 184,20 ₴. Акції цілі. Час у мілісекундах Unix. Помилка біржі має вигляд {\"error\": {\"code\", \"message\"}}, а служби роботів {\"detail\"}.\n\nВідмова в угоді не є помилкою: відповідь 200, а причина в полі refusal. Відповідь на заявку приходить лише тоді, коли її записано на диск.\n\nОбмеження: 30 запитів за секунду з однієї адреси і 20 заявок за секунду з одного рахунку (коротко можна до 100). Далі відповідь 429.",
+    "license": {
+      "name": "MIT",
+      "identifier": "MIT"
+    }
+  },
+  "servers": [
+    {
+      "url": "http://localhost:8105",
+      "description": "Проєкт, запущений у себе"
+    }
+  ],
+  "x-alive": "/api/markets",
+  "x-accent": "light-dark(#1d5c4a, #7fd1b4)",
+  "x-key": {
+    "text": "Ключ торгує на вашому рахунку на цьому сайті. Він один: новий замінює попередній, і якщо рахунок зараз веде робот, той зупиниться.",
+    "steps": [
+      {
+        "path": "/api/session"
+      },
+      {
+        "path": "/api/key",
+        "take": "key"
+      }
+    ]
+  },
+  "tags": [
+    {
+      "name": "Ринок",
+      "description": "Доступно всім, без рахунку."
+    },
+    {
+      "name": "Наживо",
+      "description": "Одне з’єднання WebSocket замість постійних запитів: ціни, стакан, угоди й ваш рахунок із заявками."
+    },
+    {
+      "name": "Рахунок і ключ",
+      "description": "Рахунок відкривається без пошти й пароля: сервер видає cookie на 180 днів і мільйон гривень. Програмі замість cookie дають ключ. З ключем можна лише торгувати й читати рахунок."
+    },
+    {
+      "name": "Заявки",
+      "description": "Заявку виконує той самий рушій, що й на сайті. Гроші або акції під неї одразу відкладено."
+    },
+    {
+      "name": "Свій робот",
+      "description": "Перевірте просте правило на минулих цінах і довірте йому частину грошей."
+    },
+    {
+      "name": "Новини",
+      "description": "Новини рухають роботів, а роботи рухають ціну."
+    }
+  ],
+  "paths": {
+    "/api/markets": {
+      "get": {
+        "operationId": "markets",
+        "tags": [
+          "Ринок"
+        ],
+        "summary": "Компанії та ціни",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Усі чотири компанії.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "markets",
+                    "quotes"
+                  ],
+                  "properties": {
+                    "markets": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Listing"
+                      }
+                    },
+                    "quotes": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Quote"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/e429"
+          },
+          "503": {
+            "$ref": "#/components/responses/e503"
+          }
+        }
+      }
+    },
+    "/api/candles": {
+      "get": {
+        "operationId": "candles",
+        "tags": [
+          "Ринок"
+        ],
+        "summary": "Графік ціни",
+        "security": [],
+        "parameters": [
+          {
+            "name": "market",
+            "in": "query",
+            "required": true,
+            "description": "Компанія",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "SMVR",
+                "RKTA",
+                "MEDV",
+                "PARS"
+              ]
+            },
+            "example": "MEDV"
+          },
+          {
+            "name": "step",
+            "in": "query",
+            "required": true,
+            "description": "Довжина свічки, секунди",
+            "schema": {
+              "type": "integer",
+              "enum": [
+                10,
+                60,
+                300,
+                3600
+              ]
+            },
+            "example": 60
+          },
+          {
+            "name": "n",
+            "in": "query",
+            "required": false,
+            "description": "Скільки останніх свічок, 500 без цього поля",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 3000
+            },
+            "example": 100
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Від старих до нових. Остання ще триває.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Candle"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/e404"
+          },
+          "429": {
+            "$ref": "#/components/responses/e429"
+          },
+          "503": {
+            "$ref": "#/components/responses/e503"
+          }
+        }
+      }
+    },
+    "/api/leaders": {
+      "get": {
+        "operationId": "leaders",
+        "tags": [
+          "Ринок"
+        ],
+        "summary": "Лідери",
+        "description": "За заробітком у відсотках.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "До 20 рахунків.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Leader"
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/e429"
+          },
+          "503": {
+            "$ref": "#/components/responses/e503"
+          }
+        }
+      }
+    },
+    "/api/proof": {
+      "get": {
+        "operationId": "proof",
+        "tags": [
+          "Ринок"
+        ],
+        "summary": "Чи все сходиться",
+        "description": "Біржа щоразу перераховує всі гроші й акції.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Підсумки.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Proof"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/e429"
+          },
+          "503": {
+            "$ref": "#/components/responses/e503"
+          }
+        }
+      }
+    },
+    "/api/live": {
+      "get": {
+        "operationId": "live",
+        "tags": [
+          "Наживо"
+        ],
+        "summary": "Ціни, стакан і мій рахунок",
+        "description": "Без входу видно ринок. З cookie або ключем сервер надсилає ще й рахунок: заявки, угоди, гроші. Щойно ваша заявка виконалася хоч частково, приходить нове повідомлення account. Самі заявки надсилайте через POST /api/orders.\n\nЯк тримати стакан: візьміть book, далі для кожного diff замінюйте кількість за вказаною ціною, а де 0, прибирайте рядок. Якщо n зросло не на 1, щось загубилося: надішліть {\"market\": \"MEDV\"} і отримаєте стакан наново.\n\nСтакан і угоди надходять до 10 разів за секунду, ціни двічі. Кожні 20 секунд сервер надсилає ping. Якщо ви не встигаєте читати, з’єднання закриється з кодом 1013: під’єднайтеся знову.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "market",
+            "in": "query",
+            "required": false,
+            "description": "Стакан якої компанії показувати. Без цього прийдуть лише ціни й рахунок",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "SMVR",
+                "RKTA",
+                "MEDV",
+                "PARS"
+              ]
+            },
+            "example": "MEDV"
+          }
+        ],
+        "responses": {
+          "101": {
+            "description": "З’єднання відкрито. Одразу приходять book, quotes і, якщо ви ввійшли, account."
+          },
+          "503": {
+            "$ref": "#/components/responses/full"
+          }
+        },
+        "x-stream": {
+          "JavaScript": "const live = new WebSocket('ws://localhost:8105/api/live?market=MEDV')\nconst bids = new Map(), asks = new Map()\nlet n = 0\n\nlive.onmessage = (e) => {\n  const m = JSON.parse(e.data)\n  if (m.t === 'account') return console.log('Мої заявки:', m.account.orders)\n  if (m.t === 'quotes') return\n  if (m.t === 'book') { bids.clear(); asks.clear() }\n  else if (m.n !== n + 1) return live.send(JSON.stringify({ market: 'MEDV' }))\n  n = m.n\n  for (const [side, changes] of [[bids, m.bids], [asks, m.asks]])\n    for (const [price, qty] of changes) qty ? side.set(price, qty) : side.delete(price)\n  console.log(`Купують по ${Math.max(...bids.keys()) / 100} ₴, продають по ${Math.min(...asks.keys()) / 100} ₴`)\n}",
+          "Python": "import json\nfrom websockets.sync.client import connect\n\nwith connect('ws://localhost:8105/api/live?market=MEDV', additional_headers={'Authorization': f'Bearer {KEY}'}) as live:\n    for text in live:\n        m = json.loads(text)\n        if m['t'] == 'account':\n            print('Мої заявки:', m['account']['orders'])\n        elif m['t'] in ('book', 'diff'):\n            for deal in m['trades']:\n                print(deal['qty'], 'шт. по', deal['price'] / 100, '₴')"
+        },
+        "x-messages": [
+          {
+            "name": "book",
+            "description": "весь стакан: одразу після з’єднання і на ваше прохання",
+            "schema": {
+              "$ref": "#/components/schemas/LiveBook"
+            }
+          },
+          {
+            "name": "diff",
+            "description": "що змінилося у стакані, та нові угоди",
+            "schema": {
+              "$ref": "#/components/schemas/LiveDiff"
+            }
+          },
+          {
+            "name": "quotes",
+            "description": "ціни всіх компаній",
+            "schema": {
+              "$ref": "#/components/schemas/LiveQuotes"
+            }
+          },
+          {
+            "name": "account",
+            "description": "ваш рахунок цілком, щойно в ньому щось змінилося",
+            "schema": {
+              "$ref": "#/components/schemas/LiveAccount"
+            }
+          },
+          {
+            "name": "market",
+            "from": "client",
+            "description": "інша компанія або стакан наново",
+            "schema": {
+              "$ref": "#/components/schemas/LiveWatch"
+            }
+          }
+        ]
+      }
+    },
+    "/api/session": {
+      "post": {
+        "operationId": "openSession",
+        "tags": [
+          "Рахунок і ключ"
+        ],
+        "summary": "Відкрити рахунок",
+        "description": "Без пошти й пароля. На рахунку одразу мільйон гривень. Не більш як 12 разів за хвилину.",
+        "security": [],
+        "responses": {
+          "201": {
+            "description": "Рахунок відкрито, cookie в заголовку Set-Cookie.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "id"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "integer",
+                      "description": "Номер рахунку",
+                      "example": 31
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/e429"
+          },
+          "503": {
+            "$ref": "#/components/responses/e503"
+          },
+          "200": {
+            "description": "Рахунок уже є.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "id"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "integer",
+                      "description": "Номер рахунку",
+                      "example": 31
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/account": {
+      "get": {
+        "operationId": "account",
+        "tags": [
+          "Рахунок і ключ"
+        ],
+        "summary": "Мій рахунок",
+        "security": [
+          {
+            "key": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Гроші, акції, заявки й угоди.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Account"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/e401"
+          },
+          "429": {
+            "$ref": "#/components/responses/e429"
+          },
+          "503": {
+            "$ref": "#/components/responses/e503"
+          }
+        }
+      }
+    },
+    "/api/name": {
+      "put": {
+        "operationId": "rename",
+        "tags": [
+          "Рахунок і ключ"
+        ],
+        "summary": "Змінити ім’я",
+        "description": "Його видно у списку лідерів.",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "name"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "example": "Хитрий борсук",
+                    "minLength": 2
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Нове ім’я.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "name"
+                  ],
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "example": "Хитрий борсук"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/e401"
+          },
+          "429": {
+            "$ref": "#/components/responses/e429"
+          },
+          "503": {
+            "$ref": "#/components/responses/e503"
+          },
+          "400": {
+            "$ref": "#/components/responses/e400n"
+          }
+        }
+      }
+    },
+    "/api/key": {
+      "post": {
+        "operationId": "createKey",
+        "tags": [
+          "Рахунок і ключ"
+        ],
+        "summary": "Отримати ключ",
+        "description": "Діє, доки ви його не заберете. Ключ один: новий замінює попередній. Сервер зберігає лише його відбиток, тож показати вдруге не зможе.",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Збережіть його.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "key"
+                  ],
+                  "properties": {
+                    "key": {
+                      "type": "string",
+                      "example": "V7Q2M4XK9T3BNC5HJ8RWPD6FAE"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/e401"
+          },
+          "403": {
+            "$ref": "#/components/responses/e403"
+          },
+          "429": {
+            "$ref": "#/components/responses/e429"
+          },
+          "503": {
+            "$ref": "#/components/responses/e503"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "dropKey",
+        "tags": [
+          "Рахунок і ключ"
+        ],
+        "summary": "Забрати ключ",
+        "description": "Перестає діяти одразу. Найнятий робот теж зупиняється.",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Ключа більше немає.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "key"
+                  ],
+                  "properties": {
+                    "key": {
+                      "type": "string",
+                      "description": "Завжди порожньо",
+                      "example": ""
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/e401"
+          },
+          "403": {
+            "$ref": "#/components/responses/e403"
+          },
+          "429": {
+            "$ref": "#/components/responses/e429"
+          },
+          "503": {
+            "$ref": "#/components/responses/e503"
+          }
+        }
+      }
+    },
+    "/api/orders": {
+      "post": {
+        "operationId": "orders",
+        "tags": [
+          "Заявки"
+        ],
+        "summary": "Поставити й скасувати заявки",
+        "description": "Спершу скасовує, потім ставить, до 100 команд за раз. Між ними ніхто не вклиниться, тож заявку можна замінити новою без паузи.",
+        "security": [
+          {
+            "key": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [],
+                "properties": {
+                  "cancel": {
+                    "type": "array",
+                    "items": {
+                      "type": "integer",
+                      "example": 7012
+                    },
+                    "description": "Номери заявок, які скасувати"
+                  },
+                  "cancel_all": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Скасувати всі заявки на цю компанію, \"\" означає на всі",
+                    "example": "MEDV"
+                  },
+                  "place": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/NewOrder"
+                    },
+                    "description": "Нові заявки"
+                  }
+                }
+              },
+              "example": {
+                "place": [
+                  {
+                    "market": "MEDV",
+                    "side": "buy",
+                    "kind": "limit",
+                    "price": 5500,
+                    "qty": 10,
+                    "ref": "demo-1"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Для кожної команди свій результат, у тому самому порядку.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "cancelled",
+                    "placed"
+                  ],
+                  "properties": {
+                    "cancelled": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Result"
+                      },
+                      "description": "Спершу за cancel_all, далі за cancel"
+                    },
+                    "placed": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Result"
+                      },
+                      "description": "За place"
+                    }
+                  }
+                },
+                "example": {
+                  "cancelled": [],
+                  "placed": [
+                    {
+                      "id": 7012,
+                      "filled": 4,
+                      "spent": 22600,
+                      "resting": 6
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/e401"
+          },
+          "503": {
+            "$ref": "#/components/responses/e503"
+          },
+          "400": {
+            "$ref": "#/components/responses/e400o"
+          },
+          "429": {
+            "$ref": "#/components/responses/e429o"
+          }
+        }
+      }
+    },
+    "/robots/backtest": {
+      "post": {
+        "operationId": "backtest",
+        "tags": [
+          "Свій робот"
+        ],
+        "summary": "Перевірити правило на минулому",
+        "description": "Рішення наприкінці свічки, угода на початку наступної, з комісією. Так правило не знає майбутнього.",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Plan"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Скільки воно заробило б.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Report"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/e429"
+          },
+          "404": {
+            "$ref": "#/components/responses/er404"
+          },
+          "409": {
+            "$ref": "#/components/responses/er409t"
+          },
+          "422": {
+            "$ref": "#/components/responses/er422"
+          }
+        }
+      }
+    },
+    "/robots/hire": {
+      "post": {
+        "operationId": "hire",
+        "tags": [
+          "Свій робот"
+        ],
+        "summary": "Найняти робота",
+        "description": "Він торгуватиме на вашому рахунку навіть тоді, коли ви закриєте сайт. Щоб зупинити, заберіть ключ: DELETE /api/key.",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Contract"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Працює.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "ok"
+                  ],
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "example": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/e429"
+          },
+          "403": {
+            "$ref": "#/components/responses/er403"
+          },
+          "404": {
+            "$ref": "#/components/responses/er404"
+          },
+          "409": {
+            "$ref": "#/components/responses/er409h"
+          },
+          "422": {
+            "$ref": "#/components/responses/er422"
+          }
+        }
+      }
+    },
+    "/robots/news": {
+      "get": {
+        "operationId": "news",
+        "tags": [
+          "Новини"
+        ],
+        "summary": "Останні новини",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "До 30, від нових до старих.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/News"
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/e429"
+          }
+        }
+      },
+      "post": {
+        "operationId": "makeNews",
+        "tags": [
+          "Новини"
+        ],
+        "summary": "Зробити новину",
+        "description": "Роботи почнуть купувати або продавати. Якщо ціна зміниться більш ніж на 10 % за хвилину, торги зупиняться на 20 секунд.",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "market",
+                  "good"
+                ],
+                "properties": {
+                  "market": {
+                    "type": "string",
+                    "description": "Компанія",
+                    "example": "MEDV",
+                    "enum": [
+                      "SMVR",
+                      "RKTA",
+                      "MEDV",
+                      "PARS"
+                    ]
+                  },
+                  "good": {
+                    "type": "boolean",
+                    "description": "Добра чи погана",
+                    "example": true
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Що сталося.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/News"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/er404"
+          },
+          "422": {
+            "$ref": "#/components/responses/er422n"
+          },
+          "429": {
+            "$ref": "#/components/responses/er429"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "code",
+              "message"
+            ],
+            "properties": {
+              "code": {
+                "type": "string",
+                "description": "Для програми",
+                "example": "no_session"
+              },
+              "message": {
+                "type": "string",
+                "description": "Для людини, англійською",
+                "example": "open a session first"
+              }
+            }
+          }
+        }
+      },
+      "RobotsError": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "detail"
+        ],
+        "properties": {
+          "detail": {
+            "description": "Причина одним словом або список полів, які не підходять",
+            "example": "market",
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                }
+              }
+            ]
+          }
+        }
+      },
+      "Listing": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "symbol",
+          "name",
+          "about",
+          "start",
+          "tick"
+        ],
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "description": "Коротка назва, нею й користуйтеся в запитах",
+            "example": "MEDV",
+            "enum": [
+              "SMVR",
+              "RKTA",
+              "MEDV",
+              "PARS"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "example": "Медовик"
+          },
+          "about": {
+            "type": "string",
+            "example": "Кондитерські"
+          },
+          "start": {
+            "type": "integer",
+            "description": "Ціна на відкритті, копійки",
+            "example": 5640
+          },
+          "tick": {
+            "type": "integer",
+            "description": "Ціна заявки має ділитися на це число",
+            "example": 2
+          }
+        }
+      },
+      "Quote": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "symbol",
+          "last",
+          "day",
+          "bid",
+          "ask"
+        ],
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "description": "Компанія",
+            "example": "MEDV",
+            "enum": [
+              "SMVR",
+              "RKTA",
+              "MEDV",
+              "PARS"
+            ]
+          },
+          "last": {
+            "type": "integer",
+            "description": "Ціна останньої угоди",
+            "example": 5648
+          },
+          "day": {
+            "type": "integer",
+            "description": "Ціна добу тому",
+            "example": 5602
+          },
+          "bid": {
+            "type": "integer",
+            "description": "Найкраща ціна купівлі. 0: ніхто не купує",
+            "example": 5646
+          },
+          "ask": {
+            "type": "integer",
+            "description": "Найкраща ціна продажу. 0: ніхто не продає",
+            "example": 5650
+          },
+          "halt": {
+            "type": "integer",
+            "description": "Лише коли торги зупинено: до якого часу",
+            "example": 1798622100000
+          }
+        }
+      },
+      "Candle": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "t",
+          "o",
+          "h",
+          "l",
+          "c",
+          "v"
+        ],
+        "properties": {
+          "t": {
+            "type": "integer",
+            "description": "Початок свічки",
+            "example": 1798622100000
+          },
+          "o": {
+            "type": "integer",
+            "description": "Перша ціна",
+            "example": 5640
+          },
+          "h": {
+            "type": "integer",
+            "description": "Найвища",
+            "example": 5656
+          },
+          "l": {
+            "type": "integer",
+            "description": "Найнижча",
+            "example": 5636
+          },
+          "c": {
+            "type": "integer",
+            "description": "Остання",
+            "example": 5648
+          },
+          "v": {
+            "type": "integer",
+            "description": "Скільки акцій продано",
+            "example": 1240
+          }
+        }
+      },
+      "Leader": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "robot",
+          "equity",
+          "profit",
+          "traded"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "example": 31
+          },
+          "name": {
+            "type": "string",
+            "example": "Хитрий борсук"
+          },
+          "robot": {
+            "type": "boolean",
+            "description": "Це робот біржі",
+            "example": false
+          },
+          "equity": {
+            "type": "integer",
+            "description": "Гроші й акції за нинішніми цінами",
+            "example": 101250000
+          },
+          "profit": {
+            "type": "integer",
+            "description": "Заробіток від відкриття рахунку",
+            "example": 1250000
+          },
+          "traded": {
+            "type": "integer",
+            "description": "На яку суму наторгував",
+            "example": 84000000
+          }
+        }
+      },
+      "Proof": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "commands",
+          "trades",
+          "accounts",
+          "orders",
+          "granted",
+          "cash",
+          "fees",
+          "issued",
+          "shares",
+          "ok"
+        ],
+        "properties": {
+          "commands": {
+            "type": "integer",
+            "description": "Скільки команд записано в журнал",
+            "example": 182455
+          },
+          "trades": {
+            "type": "integer",
+            "description": "Угод",
+            "example": 90412
+          },
+          "accounts": {
+            "type": "integer",
+            "description": "Рахунків",
+            "example": 58
+          },
+          "orders": {
+            "type": "integer",
+            "description": "Відкритих заявок",
+            "example": 240
+          },
+          "granted": {
+            "type": "integer",
+            "description": "Скільки грошей видано за весь час",
+            "example": 5400000000
+          },
+          "cash": {
+            "type": "integer",
+            "description": "Скільки їх зараз на рахунках",
+            "example": 5399120000
+          },
+          "fees": {
+            "type": "integer",
+            "description": "Скільки забрала біржа. Разом із cash має дорівнювати granted",
+            "example": 880000
+          },
+          "issued": {
+            "type": "object",
+            "description": "Скільки акцій випущено",
+            "propertyNames": {
+              "enum": [
+                "SMVR",
+                "RKTA",
+                "MEDV",
+                "PARS"
+              ]
+            },
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "example": {
+              "MEDV": 400000
+            }
+          },
+          "shares": {
+            "type": "object",
+            "description": "Скільки їх на рахунках. Має бути стільки ж",
+            "propertyNames": {
+              "enum": [
+                "SMVR",
+                "RKTA",
+                "MEDV",
+                "PARS"
+              ]
+            },
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "example": {
+              "MEDV": 400000
+            }
+          },
+          "ok": {
+            "type": "boolean",
+            "description": "Усе зійшлося до копійки",
+            "example": true
+          }
+        }
+      },
+      "Holding": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "free",
+          "held",
+          "cost"
+        ],
+        "properties": {
+          "free": {
+            "type": "integer",
+            "description": "Можна продати",
+            "example": 10
+          },
+          "held": {
+            "type": "integer",
+            "description": "Уже в заявках на продаж",
+            "example": 0
+          },
+          "cost": {
+            "type": "integer",
+            "description": "Скільки за всі заплачено, з комісією",
+            "example": 56528
+          }
+        }
+      },
+      "Trade": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "time",
+          "market",
+          "price",
+          "qty",
+          "taker"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "example": 90412
+          },
+          "time": {
+            "type": "integer",
+            "description": "Мілісекунди Unix",
+            "example": 1798622100000
+          },
+          "market": {
+            "type": "string",
+            "description": "Компанія",
+            "example": "MEDV",
+            "enum": [
+              "SMVR",
+              "RKTA",
+              "MEDV",
+              "PARS"
+            ]
+          },
+          "price": {
+            "type": "integer",
+            "example": 5650
+          },
+          "qty": {
+            "type": "integer",
+            "example": 10
+          },
+          "taker": {
+            "type": "string",
+            "description": "Хто прийшов до чужої заявки: покупець чи продавець",
+            "example": "buy",
+            "enum": [
+              "buy",
+              "sell"
+            ]
+          }
+        }
+      },
+      "Fill": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "time",
+          "market",
+          "price",
+          "qty",
+          "taker",
+          "side",
+          "fee"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "Номер угоди",
+            "example": 90412
+          },
+          "time": {
+            "type": "integer",
+            "description": "Мілісекунди Unix",
+            "example": 1798622100000
+          },
+          "market": {
+            "type": "string",
+            "description": "Компанія",
+            "example": "MEDV",
+            "enum": [
+              "SMVR",
+              "RKTA",
+              "MEDV",
+              "PARS"
+            ]
+          },
+          "price": {
+            "type": "integer",
+            "example": 5650
+          },
+          "qty": {
+            "type": "integer",
+            "example": 10
+          },
+          "taker": {
+            "type": "string",
+            "description": "Хто прийшов до чужої заявки",
+            "example": "buy",
+            "enum": [
+              "buy",
+              "sell"
+            ]
+          },
+          "side": {
+            "type": "string",
+            "description": "Ваш бік угоди",
+            "example": "buy",
+            "enum": [
+              "buy",
+              "sell"
+            ]
+          },
+          "fee": {
+            "type": "integer",
+            "description": "Комісія: 0,05 %, якщо ви прийшли до чужої заявки, інакше 0",
+            "example": 28
+          }
+        }
+      },
+      "Order": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "account",
+          "market",
+          "side",
+          "kind",
+          "price",
+          "qty",
+          "left",
+          "time"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "Номер, за ним скасовують",
+            "example": 7012
+          },
+          "account": {
+            "type": "integer",
+            "example": 31
+          },
+          "market": {
+            "type": "string",
+            "description": "Компанія",
+            "example": "MEDV",
+            "enum": [
+              "SMVR",
+              "RKTA",
+              "MEDV",
+              "PARS"
+            ]
+          },
+          "side": {
+            "type": "string",
+            "description": "Купити чи продати",
+            "example": "buy",
+            "enum": [
+              "buy",
+              "sell"
+            ]
+          },
+          "kind": {
+            "type": "string",
+            "example": "limit",
+            "enum": [
+              "limit",
+              "post_only",
+              "ioc",
+              "fok",
+              "market",
+              "stop"
+            ]
+          },
+          "price": {
+            "type": "integer",
+            "example": 5500
+          },
+          "trigger": {
+            "type": "integer",
+            "description": "Лише для stop",
+            "example": 5400
+          },
+          "qty": {
+            "type": "integer",
+            "description": "Скільки просили",
+            "example": 10
+          },
+          "left": {
+            "type": "integer",
+            "description": "Скільки ще чекає",
+            "example": 10
+          },
+          "time": {
+            "type": "integer",
+            "description": "Мілісекунди Unix",
+            "example": 1798622100000
+          }
+        }
+      },
+      "Account": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "cash",
+          "held",
+          "worth",
+          "fees",
+          "robot",
+          "shares",
+          "orders",
+          "fills"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "example": 31
+          },
+          "name": {
+            "type": "string",
+            "example": "Хитрий борсук"
+          },
+          "cash": {
+            "type": "integer",
+            "description": "Вільні гроші",
+            "example": 99943472
+          },
+          "held": {
+            "type": "integer",
+            "description": "Відкладено під заявки на купівлю",
+            "example": 0
+          },
+          "worth": {
+            "type": "integer",
+            "description": "Скільки було на відкритті",
+            "example": 100000000
+          },
+          "fees": {
+            "type": "integer",
+            "description": "Заплачено комісій",
+            "example": 28
+          },
+          "robot": {
+            "type": "boolean",
+            "description": "Для рахунку видано ключ",
+            "example": true
+          },
+          "shares": {
+            "type": "object",
+            "description": "Акції за компаніями",
+            "propertyNames": {
+              "enum": [
+                "SMVR",
+                "RKTA",
+                "MEDV",
+                "PARS"
+              ]
+            },
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Holding"
+            },
+            "example": {
+              "MEDV": {
+                "free": 10,
+                "held": 0,
+                "cost": 56528
+              }
+            }
+          },
+          "orders": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Order"
+            },
+            "description": "Відкриті заявки, від старих до нових"
+          },
+          "fills": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Fill"
+            },
+            "description": "50 останніх угод, від нових до старих"
+          }
+        }
+      },
+      "NewOrder": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "market",
+          "side",
+          "kind",
+          "qty"
+        ],
+        "properties": {
+          "market": {
+            "type": "string",
+            "description": "Компанія",
+            "example": "MEDV",
+            "enum": [
+              "SMVR",
+              "RKTA",
+              "MEDV",
+              "PARS"
+            ]
+          },
+          "side": {
+            "type": "string",
+            "description": "Купити чи продати",
+            "example": "buy",
+            "enum": [
+              "buy",
+              "sell"
+            ]
+          },
+          "kind": {
+            "type": "string",
+            "description": "limit: чекає в черзі. post_only: лише чекає, інакше відмова. ioc: купити скільки є, решту скасувати. fok: усе або нічого. market: за найкращою ціною, але не гірше ніж на 5 %. stop: спить, доки ціна не дійде до trigger",
+            "example": "limit",
+            "enum": [
+              "limit",
+              "post_only",
+              "ioc",
+              "fok",
+              "market",
+              "stop"
+            ]
+          },
+          "price": {
+            "type": "integer",
+            "description": "Для limit, post_only, ioc, fok. Ділиться на tick, не далі ніж 50 % від останньої ціни",
+            "example": 5500,
+            "minimum": 0,
+            "maximum": 10000000
+          },
+          "trigger": {
+            "type": "integer",
+            "description": "Лише для stop",
+            "example": 0,
+            "minimum": 0
+          },
+          "qty": {
+            "type": "integer",
+            "description": "Скільки акцій",
+            "example": 10,
+            "minimum": 1,
+            "maximum": 1000000
+          },
+          "ref": {
+            "type": "string",
+            "description": "Ваша назва заявки. Якщо відповідь загубилася, надішліть те саме ще раз: заявка не подвоїться",
+            "example": "demo-1",
+            "maxLength": 40
+          }
+        }
+      },
+      "Result": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {
+          "refusal": {
+            "type": "string",
+            "description": "Чому відмовлено. Якщо поля немає, заявку прийнято. bad_order: хибна ціна чи кількість. no_liquidity: немає з ким торгувати. would_trade: post_only виконалася б одразу. halted: торги зупинено. ref_taken: така назва вже в іншої заявки",
+            "example": "no_money",
+            "enum": [
+              "bad_order",
+              "no_market",
+              "no_account",
+              "no_order",
+              "no_money",
+              "no_shares",
+              "no_liquidity",
+              "would_trade",
+              "halted",
+              "too_many_orders",
+              "price_too_far",
+              "ref_taken"
+            ]
+          },
+          "id": {
+            "type": "integer",
+            "description": "Номер заявки",
+            "example": 7012
+          },
+          "filled": {
+            "type": "integer",
+            "description": "Скільки акцій куплено чи продано одразу",
+            "example": 4
+          },
+          "spent": {
+            "type": "integer",
+            "description": "На яку суму, без комісії",
+            "example": 22600
+          },
+          "resting": {
+            "type": "integer",
+            "description": "Скільки лишилося чекати",
+            "example": 6
+          },
+          "cancelled": {
+            "type": "integer",
+            "description": "Скільки заявок скасовано",
+            "example": 1
+          }
+        },
+        "example": {
+          "id": 7012,
+          "filled": 4,
+          "spent": 22600,
+          "resting": 6
+        }
+      },
+      "News": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "time",
+          "market",
+          "good",
+          "text",
+          "visitor"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "example": 12
+          },
+          "time": {
+            "type": "integer",
+            "description": "Мілісекунди Unix",
+            "example": 1798622100000
+          },
+          "market": {
+            "type": "string",
+            "description": "Компанія",
+            "example": "MEDV",
+            "enum": [
+              "SMVR",
+              "RKTA",
+              "MEDV",
+              "PARS"
+            ]
+          },
+          "good": {
+            "type": "boolean",
+            "description": "Добра чи погана",
+            "example": false
+          },
+          "text": {
+            "type": "string",
+            "example": "У «Медовика» закінчився мед"
+          },
+          "visitor": {
+            "type": "boolean",
+            "description": "Її зробив відвідувач",
+            "example": true
+          }
+        }
+      },
+      "Plan": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "market",
+          "strategy",
+          "params"
+        ],
+        "properties": {
+          "market": {
+            "type": "string",
+            "description": "Компанія",
+            "example": "MEDV",
+            "enum": [
+              "SMVR",
+              "RKTA",
+              "MEDV",
+              "PARS"
+            ]
+          },
+          "strategy": {
+            "type": "string",
+            "description": "Дві середні, відскок або прорив",
+            "example": "crossing",
+            "enum": [
+              "crossing",
+              "bounce",
+              "breakout"
+            ]
+          },
+          "params": {
+            "type": "object",
+            "description": "crossing: fast 2–100, slow 3–300. bounce: period 5–300, width 0.5–4. breakout: period 5–300, stop 3–300",
+            "maxProperties": 4,
+            "additionalProperties": {
+              "type": "number"
+            },
+            "example": {
+              "fast": 10,
+              "slow": 40
+            }
+          },
+          "step": {
+            "type": "integer",
+            "description": "Довжина свічки, секунди",
+            "example": 60,
+            "enum": [
+              10,
+              60,
+              300,
+              3600
+            ],
+            "default": 60
+          }
+        }
+      },
+      "Contract": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "market",
+          "strategy",
+          "params",
+          "key",
+          "money"
+        ],
+        "properties": {
+          "market": {
+            "type": "string",
+            "description": "Компанія",
+            "example": "MEDV",
+            "enum": [
+              "SMVR",
+              "RKTA",
+              "MEDV",
+              "PARS"
+            ]
+          },
+          "strategy": {
+            "type": "string",
+            "description": "Дві середні, відскок або прорив",
+            "example": "crossing",
+            "enum": [
+              "crossing",
+              "bounce",
+              "breakout"
+            ]
+          },
+          "params": {
+            "type": "object",
+            "description": "crossing: fast 2–100, slow 3–300. bounce: period 5–300, width 0.5–4. breakout: period 5–300, stop 3–300",
+            "maxProperties": 4,
+            "additionalProperties": {
+              "type": "number"
+            },
+            "example": {
+              "fast": 10,
+              "slow": 40
+            }
+          },
+          "step": {
+            "type": "integer",
+            "description": "Довжина свічки, секунди",
+            "example": 60,
+            "enum": [
+              10,
+              60,
+              300,
+              3600
+            ],
+            "default": 60
+          },
+          "key": {
+            "type": "string",
+            "description": "Ключ від POST /api/key",
+            "example": "V7Q2M4XK9T3BNC5HJ8RWPD6FAE",
+            "minLength": 20,
+            "maxLength": 64
+          },
+          "money": {
+            "type": "integer",
+            "description": "Скільки грошей дати роботові, копійки. Від 1 000 до 1 000 000 ₴",
+            "example": 5000000,
+            "minimum": 100000,
+            "maximum": 100000000
+          }
+        }
+      },
+      "Report": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "time",
+          "equity",
+          "hold",
+          "trades",
+          "profit",
+          "hold_profit",
+          "halves",
+          "drawdown",
+          "deals",
+          "wins",
+          "costs"
+        ],
+        "properties": {
+          "time": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "description": "Мілісекунди Unix",
+              "example": 1798622100000
+            },
+            "description": "Час для точок графіка"
+          },
+          "equity": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "example": 1.24
+            },
+            "description": "Заробіток правила в кожній точці, %"
+          },
+          "hold": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "example": 0.8
+            },
+            "description": "Якби просто купити й тримати, %"
+          },
+          "trades": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "time",
+                "side",
+                "price"
+              ],
+              "properties": {
+                "time": {
+                  "type": "integer",
+                  "description": "Мілісекунди Unix",
+                  "example": 1798622100000
+                },
+                "side": {
+                  "type": "string",
+                  "description": "Купити чи продати",
+                  "example": "buy",
+                  "enum": [
+                    "buy",
+                    "sell"
+                  ]
+                },
+                "price": {
+                  "type": "integer",
+                  "example": 5640
+                }
+              }
+            },
+            "description": "До 200 останніх угод"
+          },
+          "profit": {
+            "type": "number",
+            "description": "Заробіток правила, %",
+            "example": 1.24
+          },
+          "hold_profit": {
+            "type": "number",
+            "description": "Якби просто тримати, %",
+            "example": 0.8
+          },
+          "halves": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "example": 0.6
+            },
+            "description": "Окремо перша й друга половина, %. Якщо вони дуже різні, правилу просто пощастило",
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "drawdown": {
+            "type": "number",
+            "description": "Найбільше падіння від вершини, %",
+            "example": 0.9
+          },
+          "deals": {
+            "type": "integer",
+            "description": "Угод",
+            "example": 36
+          },
+          "wins": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Скільки з них із прибутком, %. null, якщо угод не було",
+            "example": 44
+          },
+          "costs": {
+            "type": "number",
+            "description": "Скільки з’їли комісії, %",
+            "example": 3.96
+          }
+        }
+      },
+      "LiveBook": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "t",
+          "market",
+          "n",
+          "bids",
+          "asks",
+          "trades"
+        ],
+        "properties": {
+          "t": {
+            "const": "book",
+            "type": "string",
+            "example": "book",
+            "description": "Вид повідомлення"
+          },
+          "market": {
+            "type": "string",
+            "description": "Компанія",
+            "example": "MEDV",
+            "enum": [
+              "SMVR",
+              "RKTA",
+              "MEDV",
+              "PARS"
+            ]
+          },
+          "n": {
+            "type": "integer",
+            "description": "Номер. Кожне наступне diff більше рівно на 1",
+            "example": 4120
+          },
+          "bids": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "integer"
+              },
+              "minItems": 2,
+              "maxItems": 2,
+              "example": [
+                5646,
+                320
+              ]
+            },
+            "description": "Купують: [ціна, кількість], від найкращої ціни"
+          },
+          "asks": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "integer"
+              },
+              "minItems": 2,
+              "maxItems": 2,
+              "example": [
+                5650,
+                140
+              ]
+            },
+            "description": "Продають: [ціна, кількість], від найкращої ціни"
+          },
+          "trades": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Trade"
+            },
+            "description": "Тут завжди порожньо"
+          }
+        },
+        "example": {
+          "t": "book",
+          "market": "MEDV",
+          "n": 4120,
+          "bids": [
+            [
+              5646,
+              320
+            ],
+            [
+              5644,
+              95
+            ]
+          ],
+          "asks": [
+            [
+              5650,
+              140
+            ],
+            [
+              5652,
+              60
+            ]
+          ],
+          "trades": []
+        }
+      },
+      "LiveDiff": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "t",
+          "market",
+          "n",
+          "bids",
+          "asks",
+          "trades"
+        ],
+        "properties": {
+          "t": {
+            "const": "diff",
+            "type": "string",
+            "example": "diff",
+            "description": "Вид повідомлення"
+          },
+          "market": {
+            "type": "string",
+            "description": "Компанія",
+            "example": "MEDV",
+            "enum": [
+              "SMVR",
+              "RKTA",
+              "MEDV",
+              "PARS"
+            ]
+          },
+          "n": {
+            "type": "integer",
+            "description": "Номер. Кожне наступне diff більше рівно на 1",
+            "example": 4121
+          },
+          "bids": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "integer"
+              },
+              "minItems": 2,
+              "maxItems": 2,
+              "example": [
+                5646,
+                320
+              ]
+            },
+            "description": "Купують: [ціна, кількість]. Нова кількість за цією ціною, 0: більше нікого"
+          },
+          "asks": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "integer"
+              },
+              "minItems": 2,
+              "maxItems": 2,
+              "example": [
+                5650,
+                140
+              ]
+            },
+            "description": "Продають: [ціна, кількість]. Так само"
+          },
+          "trades": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Trade"
+            },
+            "description": "Угоди, що щойно відбулися"
+          }
+        }
+      },
+      "LiveQuotes": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "t",
+          "quotes"
+        ],
+        "properties": {
+          "t": {
+            "const": "quotes",
+            "type": "string",
+            "example": "quotes",
+            "description": "Вид повідомлення"
+          },
+          "quotes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Quote"
+            }
+          }
+        }
+      },
+      "LiveAccount": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "t",
+          "account"
+        ],
+        "properties": {
+          "t": {
+            "const": "account",
+            "type": "string",
+            "example": "account",
+            "description": "Вид повідомлення"
+          },
+          "account": {
+            "$ref": "#/components/schemas/Account"
+          }
+        }
+      },
+      "LiveWatch": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "market"
+        ],
+        "properties": {
+          "market": {
+            "type": "string",
+            "description": "Яку компанію показувати далі",
+            "example": "MEDV",
+            "enum": [
+              "SMVR",
+              "RKTA",
+              "MEDV",
+              "PARS"
+            ]
+          }
+        }
+      }
+    },
+    "responses": {
+      "e400": {
+        "description": "Тіло запиту не вдалося прочитати, або в ньому є зайві поля.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "e401": {
+        "description": "Немає cookie чи ключа, або ключ забрали.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "e403": {
+        "description": "Ключем це зробити не можна, потрібна cookie.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "e404": {
+        "description": "Такої компанії немає.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "e503": {
+        "description": "Біржа зупиняється або рахунків уже забагато.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "e400o": {
+        "description": "Тіло не вдалося прочитати або команд більше ніж 100 (too_many).",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "e400n": {
+        "description": "Ім’я має бути від 2 до 24 символів.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "e429o": {
+        "description": "Забагато заявок (too_often). Зачекайте секунду.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "er403": {
+        "description": "Ключ не діє.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/RobotsError"
+            }
+          }
+        }
+      },
+      "er404": {
+        "description": "Такої компанії немає.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/RobotsError"
+            }
+          }
+        }
+      },
+      "er409t": {
+        "description": "Замало минулих цін для перевірки.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/RobotsError"
+            }
+          }
+        }
+      },
+      "er409h": {
+        "description": "Цей ключ уже має робота, або всі 200 роботів зайняті.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/RobotsError"
+            }
+          }
+        }
+      },
+      "er422": {
+        "description": "Правило чи його числа не підходять.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/RobotsError"
+            }
+          }
+        }
+      },
+      "er422n": {
+        "description": "Поля не підходять.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/RobotsError"
+            }
+          }
+        }
+      },
+      "er429": {
+        "description": "Новини можна робити раз на 15 секунд на всіх.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/RobotsError"
+            }
+          }
+        }
+      },
+      "e429": {
+        "description": "Забагато запитів. Зачекайте секунду.",
+        "content": {
+          "text/html": {
+            "schema": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "full": {
+        "description": "Глядачів уже 5000. Спробуйте пізніше.",
+        "content": {
+          "text/plain": {
+            "schema": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "securitySchemes": {
+      "key": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Потрібен ключ."
+      },
+      "session": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "birzha",
+        "description": "На сайті досить cookie: її видає POST /api/session."
+      }
+    }
+  }
+}
