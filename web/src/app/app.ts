@@ -62,7 +62,7 @@ import { Ticket } from './ticket';
         }
       </section>
     </main>
-    <footer class="soft">Компанії, гроші та люди в новинах вигадані. Угоди, черги й роботи справжні. <a href="https://github.com/Sp1ker2/birzha">Як це зроблено</a></footer>
+    <footer class="soft">Компанії, гроші та люди в новинах вигадані. Угоди, черги й роботи справжні. <a href="https://github.com/Sp1ker2/birzha">Як це зроблено</a>, <a href="docs/">API</a></footer>
     <dialog #dialog (click)="$event.target === dialog && dialog.close()">
       <form (submit)="$event.preventDefault(); rename(n.value)">
         <label class="field">Як вас називати у списку лідерів <input #n maxlength="24" [value]="x.account()?.name" /></label>
