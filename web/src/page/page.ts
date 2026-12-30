@@ -46,7 +46,7 @@ import { Inside } from './inside';
     progress::-webkit-progress-bar { background: var(--rule); }
     progress::-webkit-progress-value { background: var(--ink); transition: inline-size .3s; }
     progress::-moz-progress-bar { background: var(--ink); }
-    @media (max-width: 760px) { .where { padding: 5px 10px; } h1 { font-size: 26px; } }
+    @media (max-width: 760px) { .where { padding: 5px 10px; } .hall .soft { min-height: 44px; } h1 { font-size: 26px; } }
   `,
 })
 export class Page {

@@ -35,10 +35,12 @@ import { Ticket } from './ticket';
     <main>
       <section class="sheet price">
         <div class="now">
-          <div><h2>{{ x.listing()?.name }}</h2><p class="soft">{{ x.listing()?.about }}</p></div>
+          <div>
+            <h2>{{ x.listing()?.name }}</h2>
+            @if (x.online()) { <p class="soft">{{ x.listing()?.about }}</p> } @else { <p class="soft" role="status">З’єднуємося…</p> }
+          </div>
           <app-flap [value]="x.quote()?.last ?? 0" />
           @if (halted()) { <p class="halt" role="status">Торги призупинено: ціна змінилася більш ніж на 10 % за хвилину. Залишилося {{ halted() }} с</p> }
-          @else if (!x.online()) { <p class="soft" role="status">З’єднуємося…</p> }
         </div>
         <app-chart />
       </section>
@@ -73,7 +75,8 @@ import { Ticket } from './ticket';
     :host { display: block; max-width: 1760px; margin: 0 auto; padding: 0 16px 20px; }
     header { display: flex; align-items: center; gap: 26px; padding: 10px 0; }
     h1 { font-size: 34px; line-height: 1; }
-    nav { flex: 1; display: flex; gap: 4px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+    /* The minimal sizes here are of what comes later: nothing may jump when it comes. */
+    nav { flex: 1; display: flex; gap: 4px; min-width: 0; min-height: 55px; overflow-x: auto; scrollbar-width: none; }
     nav button { display: grid; grid-template-columns: auto auto; gap: 0 12px; padding: 5px 14px 6px; border-bottom: 3px solid transparent; text-align: left; white-space: nowrap; }
     nav button span:first-child { grid-column: 1 / -1; font-weight: 600; }
     nav button span:not(:first-child) { font-size: 13px; }
@@ -85,12 +88,13 @@ import { Ticket } from './ticket';
     app-book.sheet { animation-delay: .08s; } aside .sheet { animation-delay: .16s; } .more { animation-delay: .24s; }
     @keyframes rise { from { opacity: 0; transform: translateY(26px); } }
     @media (prefers-reduced-motion: reduce) { .tick, .sheet { animation: none; } }
-    .me { display: grid; justify-items: end; text-align: right; font-size: 14px; white-space: nowrap; }
+    .me { min-width: 154px; display: grid; justify-items: end; text-align: right; font-size: 14px; white-space: nowrap; }
     .me strong { font-size: 18px; margin-right: 6px; }
     main { display: grid; grid-template-columns: minmax(0, 1fr) 260px 300px; grid-template-rows: minmax(560px, calc(100dvh - 150px)) auto; gap: 12px; }
     .price { display: flex; flex-direction: column; }
     .now { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 22px; padding: 12px 14px 4px; }
-    .now p { font-size: 14px; }
+    .now h2 { min-height: 23px; }
+    .now p { min-height: 20px; font-size: 14px; }
     app-flap { font-size: 30px; }
     .halt { background: var(--sell-tint); padding: 6px 12px; border-radius: 4px; }
     app-chart { flex: 1; min-height: 0; }
@@ -130,6 +134,7 @@ import { Ticket } from './ticket';
     @media (max-width: 370px) {
       h1 { font-size: 23px; }
       header { gap: 8px 10px; }
+      .me { min-width: 142px; }
       .me strong { font-size: 16px; }
       .more > .seg { max-width: calc(100% - 16px); margin: 12px 8px 0; }
       .more > .seg button { padding: 7px 6px; font-size: 13px; }

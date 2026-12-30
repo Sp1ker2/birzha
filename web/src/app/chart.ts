@@ -28,7 +28,8 @@ const STEPS = [[10, '10 с'], [60, '1 хв'], [300, '5 хв'], [3600, '1 год'
     .seg { flex: none; }
     .bar p { font-size: 13px; overflow: hidden; }
     canvas { flex: 1; min-height: 0; width: 100%; touch-action: pan-y; cursor: crosshair; }
-    @media (max-width: 760px) { .bar { flex-wrap: wrap; gap: 6px 14px; } .bar p { min-height: 38px; } }
+    @media (max-width: 760px) { .bar { flex-wrap: wrap; gap: 6px 14px; } .bar p { flex-basis: 100%; min-height: 38px; } }
+    @media (max-width: 370px) { .bar p { min-height: 57px; } }
   `,
 })
 export class Chart {

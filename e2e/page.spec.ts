@@ -108,6 +108,25 @@ for (const colorScheme of ['light', 'dark'] as const) {
   })
 }
 
+for (const [width, height] of [[320, 640], [390, 844], [1280, 800]] as const) {
+  test(`nothing jumps while the page opens on a slow line, ${width}`, async ({ page }) => {
+    const line = await page.context().newCDPSession(page)
+    await line.send('Network.enable')
+    await line.send('Network.emulateNetworkConditions', { offline: false, latency: 150, downloadThroughput: 400_000, uploadThroughput: 90_000 })
+    await page.setViewportSize({ width, height })
+    await page.addInitScript(() => {
+      Object.assign(window, { jumps: 0 })
+      new PerformanceObserver((list) => {
+        for (const e of list.getEntries()) (window as unknown as { jumps: number }).jumps += (e as PerformanceEntry & { value: number }).value
+      }).observe({ type: 'layout-shift', buffered: true })
+    })
+    await open(page)
+    await expect(page.locator('.me button')).not.toHaveText('…')
+    await page.waitForTimeout(1500)
+    expect(await page.evaluate(() => (window as unknown as { jumps: number }).jumps)).toBeLessThan(0.05) // 0.1 is what Google calls good
+  })
+}
+
 base('without the file of the exchange the page says so and tries again', async ({ page }) => {
   await page.context().route('**/exchange.bin', (r) => r.abort())
   await page.goto('/birzha/')
