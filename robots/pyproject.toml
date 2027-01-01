@@ -3,7 +3,7 @@ name = "robots"
 version = "0.1.0"
 description = "Traders, news and the strategy lab of Birzha"
 requires-python = ">=3.13"
-dependencies = ["fastapi>=0.120", "uvicorn>=0.38", "httpx>=0.28", "websockets>=15", "numpy>=2.3"]
+dependencies = ["fastapi>=0.170.1", "uvicorn>=0.38", "httpx>=0.28", "websockets>=15", "numpy>=2.6.0"]
 
 [dependency-groups]
 dev = ["pytest>=8", "pytest-asyncio>=1", "ruff>=0.14"]
