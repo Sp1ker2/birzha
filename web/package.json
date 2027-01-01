@@ -12,8 +12,8 @@
     "@angular/compiler": "^22.0.0",
     "@angular/core": "^22.0.0",
     "@angular/platform-browser": "^22.0.0",
-    "@fontsource-variable/commissioner": "^6.0.0",
-    "@fontsource/prata": "^6.0.0",
+    "@fontsource-variable/commissioner": "^6.0.1",
+    "@fontsource/prata": "^6.0.1",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0"
   },
